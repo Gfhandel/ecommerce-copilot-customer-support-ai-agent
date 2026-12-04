@@ -1,0 +1,46 @@
+from typing import List, Optional
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.deps import UserRole
+from app.modules.auth.models import User
+from app.modules.support.models import SupportTicket
+
+
+class SupportTicketRepository:
+    """Data-access repository for SupportTicket ORM records."""
+
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
+
+    async def count_all(self) -> int:
+        stmt = select(func.count(SupportTicket.id))
+        result = await self.session.execute(stmt)
+        return result.scalar() or 0
+
+    async def get_manager_id(
+        self,
+        preferred_user_id: Optional[str] = None,
+    ) -> Optional[str]:
+        stmt = select(User.id).where(User.role == UserRole.MANAGER)
+        if preferred_user_id:
+            stmt = stmt.where(User.id == preferred_user_id)
+        stmt = stmt.limit(1)
+        result = await self.session.execute(stmt)
+        return result.scalar_one_or_none()
+
+    async def create(self, ticket: SupportTicket) -> SupportTicket:
+        self.session.add(ticket)
+        await self.session.commit()
+        await self.session.refresh(ticket)
+        return ticket
+
+    async def list_tickets(
+        self,
+        customer_id: Optional[str] = None,
+    ) -> List[SupportTicket]:
+        stmt = select(SupportTicket)
+        if customer_id:
+            stmt = stmt.where(SupportTicket.customer_id == customer_id)
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())

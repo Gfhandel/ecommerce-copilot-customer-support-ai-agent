@@ -1,0 +1,63 @@
+from typing import List, Optional
+from fastapi import APIRouter, Depends
+from app.core.deps import ERPDeps, get_erp_deps
+from app.core.exceptions import RBACPermissionDenied
+from app.modules.orders.schemas import OrderDTO, OrderTrackingDTO
+from app.modules.orders.service import OrderService, get_order_service
+from app.modules.refunds.schemas import RefundRequest, RefundResult
+from app.modules.refunds.service import RefundService, get_refund_service
+
+router = APIRouter(prefix="/orders", tags=["Orders"], dependencies=[Depends(get_erp_deps)])
+
+
+@router.get("", response_model=List[OrderDTO])
+async def list_orders(
+    customer_id: Optional[str] = None,
+    deps: ERPDeps = Depends(get_erp_deps),
+    service: OrderService = Depends(get_order_service),
+):
+    target_customer = deps.resolve_customer_scope(customer_id)
+    return await service.list_orders_for_customer(customer_id=target_customer)
+
+
+@router.get("/{order_id}", response_model=OrderDTO)
+async def get_order(
+    order_id: str,
+    deps: ERPDeps = Depends(get_erp_deps),
+    service: OrderService = Depends(get_order_service),
+):
+    order = await service.get_order_by_id(order_id=order_id)
+    if not deps.is_manager and order.customer_id != deps.user_id:
+        raise RBACPermissionDenied("Access denied: cannot view another customer's order.")
+    return order
+
+
+@router.get("/{order_id}/tracking", response_model=OrderTrackingDTO)
+async def get_order_tracking(
+    order_id: str,
+    deps: ERPDeps = Depends(get_erp_deps),
+    service: OrderService = Depends(get_order_service),
+):
+    order = await service.get_order_by_id(order_id=order_id)
+    if not deps.is_manager and order.customer_id != deps.user_id:
+        raise RBACPermissionDenied("Access denied: cannot view another customer's tracking.")
+    return await service.get_order_tracking(order_id=order_id)
+
+
+@router.post("/{order_id}/refund", response_model=RefundResult)
+async def refund_order(
+    order_id: str,
+    payload: RefundRequest,
+    deps: ERPDeps = Depends(get_erp_deps),
+    order_service: OrderService = Depends(get_order_service),
+    refund_service: RefundService = Depends(get_refund_service),
+):
+    order = await order_service.get_order_by_id(order_id=order_id)
+    if not deps.is_manager and order.customer_id != deps.user_id:
+        raise RBACPermissionDenied("Access denied: cannot refund another customer's order.")
+
+    return await refund_service.execute_refund(
+        order_id=order_id,
+        reason=payload.reason,
+        approved_by=deps.user_id if deps.is_manager else None,
+    )

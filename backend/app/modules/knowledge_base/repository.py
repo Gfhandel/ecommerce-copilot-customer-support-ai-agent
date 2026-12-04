@@ -1,0 +1,60 @@
+from typing import List, Optional
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.modules.knowledge_base.models import KBActiveVersion, KBChunk, KBDocument
+
+
+class KnowledgeBaseRepository:
+    """Data-access repository for KBActiveVersion, KBDocument, and KBChunk ORM records."""
+
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
+
+    async def get_active_version_record(self) -> Optional[KBActiveVersion]:
+        stmt = select(KBActiveVersion).where(KBActiveVersion.id == 1)
+        result = await self.session.execute(stmt)
+        return result.scalar_one_or_none()
+
+    async def get_active_version(self) -> str:
+        ver_rec = await self.get_active_version_record()
+        return ver_rec.active_version if ver_rec else "v1"
+
+    async def list_all_chunks(self) -> List[KBChunk]:
+        stmt = select(KBChunk)
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def list_active_chunks(self, version: str) -> List[KBChunk]:
+        stmt = select(KBChunk).where(KBChunk.version == version)
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def upsert_document(self, document_id: str, title: str) -> KBDocument:
+        stmt = select(KBDocument).where(KBDocument.id == document_id)
+        result = await self.session.execute(stmt)
+        doc = result.scalar_one_or_none()
+        if not doc:
+            doc = KBDocument(id=document_id, title=title)
+            self.session.add(doc)
+            await self.session.flush()
+        elif doc.title != title:
+            doc.title = title
+
+        return doc
+
+    async def save_version_with_chunks(
+        self,
+        new_version: str,
+        chunks: List[KBChunk],
+        active_ver_rec: Optional[KBActiveVersion] = None,
+    ) -> None:
+        for rec in chunks:
+            self.session.add(rec)
+
+        if active_ver_rec:
+            active_ver_rec.active_version = new_version
+        else:
+            self.session.add(KBActiveVersion(id=1, active_version=new_version))
+
+        await self.session.commit()

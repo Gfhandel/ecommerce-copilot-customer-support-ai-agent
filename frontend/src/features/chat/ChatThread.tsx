@@ -1,0 +1,290 @@
+import React, { useState, useRef, useEffect } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { Send, Loader2, Bot, AlertCircle } from "lucide-react";
+import { Message, Persona, ToolExecutionBadge, HITLAction } from "@/lib/types";
+import { streamChatTurn, resumeChat } from "@/lib/api";
+import { useInfiniteMessages } from "./useInfiniteMessages";
+import { ChatMessageBubble } from "./ChatMessageBubble";
+import { QuickActions } from "./QuickActions";
+import { Button } from "@/components/ui/button";
+
+interface ChatThreadProps {
+  threadId: string;
+  currentPersona: Persona;
+  onEscalationStateChange?: (isEscalated: boolean, ticketId?: string) => void;
+}
+
+export function ChatThread({
+  threadId,
+  currentPersona,
+  onEscalationStateChange,
+}: ChatThreadProps) {
+  const queryClient = useQueryClient();
+
+  const {
+    messages,
+    setMessages,
+    hasMore,
+    isLoadingOlder,
+    containerRef,
+    topSentinelRef,
+  } = useInfiniteMessages(threadId, currentPersona);
+
+  const [input, setInput] = useState("");
+  const [isStreaming, setIsStreaming] = useState(false);
+  const [streamContent, setStreamContent] = useState("");
+  const [streamTools, setStreamTools] = useState<ToolExecutionBadge[]>([]);
+  const [streamHITL, setStreamHITL] = useState<HITLAction | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const bottomRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (bottomRef.current && (isStreaming || messages.length > 0)) {
+      bottomRef.current.scrollIntoView({ behavior: "smooth" });
+    }
+  }, [messages, streamContent, isStreaming]);
+
+  const handleSend = async (customPrompt?: string) => {
+    const textToSend = customPrompt || input;
+    if (!textToSend.trim() || isStreaming) return;
+
+    setInput("");
+    setErrorMessage(null);
+    setIsStreaming(true);
+    setStreamContent("");
+    setStreamTools([]);
+    setStreamHITL(null);
+
+    const userMsg: Message = {
+      id: `usr_${Date.now()}`,
+      thread_id: threadId,
+      role: "user",
+      content: textToSend,
+      tool_calls: [],
+      created_at: new Date().toISOString(),
+    };
+    setMessages((prev) => [...prev, userMsg]);
+
+    let accumulatedText = "";
+    const accumulatedTools: ToolExecutionBadge[] = [];
+    let accumulatedHITL: HITLAction | null = null;
+
+    await streamChatTurn(textToSend, threadId, currentPersona, {
+      onTextDelta: (delta) => {
+        accumulatedText += delta;
+        setStreamContent((prev) => prev + delta);
+      },
+      onToolCall: (tool) => {
+        accumulatedTools.push(tool);
+        setStreamTools([...accumulatedTools]);
+        if (tool.tool_name === "request_human_escalation") {
+          onEscalationStateChange?.(true, tool.output?.ticket_id);
+        }
+      },
+      onHITLRequired: (action) => {
+        accumulatedHITL = action;
+        setStreamHITL(action);
+      },
+      onDone: (messageId) => {
+        setIsStreaming(false);
+        const assistantMsg: Message = {
+          id: messageId,
+          thread_id: threadId,
+          role: "assistant",
+          content: accumulatedText,
+          tool_calls: accumulatedTools,
+          hitl_action: accumulatedHITL,
+          created_at: new Date().toISOString(),
+        };
+        setMessages((prev) => [...prev, assistantMsg]);
+        setStreamContent("");
+        setStreamTools([]);
+        setStreamHITL(null);
+
+        // TanStack Query invalidation to keep sidebar in sync with agent actions
+        queryClient.invalidateQueries();
+      },
+      onError: (err) => {
+        setIsStreaming(false);
+        setErrorMessage(err);
+      },
+    });
+  };
+
+  const handleApprovalDecision = async (decision: any) => {
+    try {
+      setErrorMessage(null);
+      const res = await resumeChat(
+        threadId,
+        {
+          approval: {
+            action: "issue_refund",
+            ...decision,
+          },
+        },
+        currentPersona
+      );
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: res.message_id,
+          thread_id: threadId,
+          role: "assistant",
+          content: res.content,
+          tool_calls: res.tool_calls,
+          hitl_action: null,
+          created_at: new Date().toISOString(),
+        },
+      ]);
+      queryClient.invalidateQueries({ queryKey: ["orders"] });
+    } catch (e: any) {
+      setErrorMessage(e.message || "Failed to process approval decision.");
+    }
+  };
+
+  const handleFormSubmit = async (formData: any) => {
+    try {
+      setErrorMessage(null);
+      const res = await resumeChat(
+        threadId,
+        {
+          form_submission: {
+            widget: "refund_details_form",
+            order_id: "ORD-2089",
+            data: formData,
+          },
+        },
+        currentPersona
+      );
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: res.message_id,
+          thread_id: threadId,
+          role: "assistant",
+          content: res.content,
+          tool_calls: res.tool_calls,
+          hitl_action: null,
+          created_at: new Date().toISOString(),
+        },
+      ]);
+      queryClient.invalidateQueries({ queryKey: ["orders"] });
+    } catch (e: any) {
+      setErrorMessage(e.message || "Failed to submit return form.");
+    }
+  };
+
+  return (
+    <div className="flex-1 flex flex-col h-full bg-background/50 overflow-hidden">
+      {/* Scrollable Message Feed */}
+      <div
+        ref={containerRef}
+        className="flex-1 overflow-y-auto px-4 py-3 space-y-2"
+      >
+        {/* Top Sentinel for Infinite Scroll */}
+        <div ref={topSentinelRef} className="h-6 flex items-center justify-center">
+          {isLoadingOlder && (
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <Loader2 className="w-3.5 h-3.5 animate-spin text-primary" /> Loading older messages...
+            </div>
+          )}
+          {!hasMore && messages.length > 5 && (
+            <span className="text-[10px] text-muted-foreground/60 uppercase tracking-widest">
+              Beginning of thread
+            </span>
+          )}
+        </div>
+
+        {/* Welcome Empty State */}
+        {messages.length === 0 && !isStreaming && (
+          <div className="h-full flex flex-col items-center justify-center text-center p-8 space-y-3">
+            <div className="p-3 rounded-2xl bg-primary/10 text-primary border border-primary/20">
+              <Bot className="w-8 h-8" />
+            </div>
+            <h3 className="font-semibold text-lg tracking-tight">E-Commerce Customer Support Copilot</h3>
+            <p className="text-xs text-muted-foreground max-w-sm leading-relaxed">
+              Ask about active orders, shipping tracking, return &amp; refund requests, or store policies.
+            </p>
+          </div>
+        )}
+
+        {/* Persisted Messages */}
+        {messages.map((msg) => (
+          <ChatMessageBubble
+            key={msg.id}
+            message={msg}
+            currentPersona={currentPersona}
+            onDecideApproval={handleApprovalDecision}
+            onSubmitForm={handleFormSubmit}
+          />
+        ))}
+
+        {/* Real-time Streaming Bubble */}
+        {isStreaming && (
+          <ChatMessageBubble
+            message={{
+              id: "streaming_temp",
+              thread_id: threadId,
+              role: "assistant",
+              content: streamContent || "Analyzing request and consulting ERP tools...",
+              tool_calls: streamTools,
+              hitl_action: streamHITL,
+              created_at: new Date().toISOString(),
+            }}
+            currentPersona={currentPersona}
+            onDecideApproval={handleApprovalDecision}
+            onSubmitForm={handleFormSubmit}
+            isStreaming={true}
+          />
+        )}
+
+        {/* Error Alert */}
+        {errorMessage && (
+          <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/30 text-destructive text-xs flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{errorMessage}</span>
+          </div>
+        )}
+
+        <div ref={bottomRef} className="h-2" />
+      </div>
+
+      {/* Quick Actions Bar */}
+      <div className="px-4 border-t border-border/50 bg-background/60">
+        <QuickActions onSelectPrompt={(p) => handleSend(p)} disabled={isStreaming} />
+      </div>
+
+      {/* Chat Input Bar */}
+      <div className="p-4 border-t border-border bg-card/60 backdrop-blur-sm">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleSend();
+          }}
+          className="flex items-center gap-2"
+        >
+          <input
+            type="text"
+            placeholder={`Ask as ${currentPersona.name} (e.g. Where is my order ORD-1042?)...`}
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            disabled={isStreaming}
+            className="flex-1 rounded-xl border border-input bg-background px-4 py-2.5 text-sm text-foreground shadow-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 disabled:opacity-50"
+          />
+          <Button
+            type="submit"
+            disabled={!input.trim() || isStreaming}
+            className="h-10 px-4 rounded-xl shadow-sm"
+          >
+            {isStreaming ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <Send className="w-4 h-4" />
+            )}
+          </Button>
+        </form>
+      </div>
+    </div>
+  );
+}

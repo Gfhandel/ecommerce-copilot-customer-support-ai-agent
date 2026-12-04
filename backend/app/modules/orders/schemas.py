@@ -1,0 +1,39 @@
+from datetime import date, datetime
+from typing import List
+from pydantic import BaseModel, Field
+from app.modules.orders.enums import OrderCarrier, OrderStatus
+from app.modules.products.models import Currency
+from app.modules.refunds.schemas import RefundDTO
+
+
+class OrderItemDTO(BaseModel):
+    id: str
+    product_id: str
+    product_name: str
+    quantity: int
+    unit_price: float
+    subtotal: float
+
+
+class OrderDTO(BaseModel):
+    id: str = Field(..., description="Order identifier format: ORD-XXXX")
+    customer_id: str
+    carrier: OrderCarrier
+    tracking_number: str
+    status: OrderStatus
+    items: List[OrderItemDTO]
+    refunds: List[RefundDTO] = Field(default_factory=list)
+    total_amount: float
+    currency: Currency
+    refunded_amount: float = 0.0
+    estimated_delivery: date
+    created_at: datetime
+
+
+class OrderTrackingDTO(BaseModel):
+    order_id: str
+    carrier: OrderCarrier
+    tracking_number: str
+    status: OrderStatus
+    estimated_delivery: date
+    tracking_url: str
