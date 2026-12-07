@@ -16,7 +16,8 @@ class OrderItemDTO(BaseModel):
 
 
 class OrderDTO(BaseModel):
-    id: str = Field(..., description="Order identifier format: ORD-XXXX")
+    id: str
+    order_number: str = Field(..., description="Order number format: ORD-XXXX")
     customer_id: str
     carrier: OrderCarrier
     tracking_number: str
@@ -25,13 +26,13 @@ class OrderDTO(BaseModel):
     refunds: List[RefundDTO] = Field(default_factory=list)
     total_amount: float
     currency: Currency
-    refunded_amount: float = 0.0
     estimated_delivery: date
     created_at: datetime
 
 
 class OrderTrackingDTO(BaseModel):
     order_id: str
+    order_number: str
     carrier: OrderCarrier
     tracking_number: str
     status: OrderStatus

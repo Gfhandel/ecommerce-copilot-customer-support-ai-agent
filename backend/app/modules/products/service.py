@@ -27,6 +27,7 @@ class ProductService:
             currency=Currency(record.currency),
             stock_quantity=record.stock_quantity,
             created_at=record.created_at,
+            updated_at=record.updated_at,
         )
 
     async def get_product_by_id(self, product_id: str) -> ProductDTO:

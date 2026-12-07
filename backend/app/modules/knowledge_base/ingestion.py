@@ -84,19 +84,17 @@ async def ingest_document_atomic(
         reused_count = 0
         new_embed_count = 0
 
-        await repo.upsert_document(document_id=document_id, title=title)
+        doc = await repo.upsert_document(document_id=document_id, title=title)
         now = datetime.now(timezone.utc)
 
         for idx, chunk_text_content in enumerate(chunks):
             c_hash = hashlib.sha256(chunk_text_content.encode("utf-8")).hexdigest()
-            chunk_id = f"{document_id}_{new_version}_c{idx:02d}"
 
             cached_emb = hash_to_embedding.get(c_hash)
             if cached_emb is not None:
                 reused_count += 1
                 record = KBChunk(
-                    id=chunk_id,
-                    document_id=document_id,
+                    document_id=doc.id,
                     title=title,
                     content=chunk_text_content,
                     version=new_version,
@@ -107,8 +105,7 @@ async def ingest_document_atomic(
             else:
                 new_embed_count += 1
                 record = KBChunk(
-                    id=chunk_id,
-                    document_id=document_id,
+                    document_id=doc.id,
                     title=title,
                     content=chunk_text_content,
                     version=new_version,

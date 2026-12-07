@@ -77,7 +77,7 @@ def decode_url_safe_token(token: str, max_age: Optional[int] = None) -> Dict[str
     try:
         data = _url_serializer.loads(token, max_age=ttl)
         if not isinstance(data, dict):
-            raise InvalidTokenError("Malformed token payload.")
+            raise InvalidTokenError("Invalid token payload") # Malformed token payload.
         return data
     except SignatureExpired as exc:
         raise InvalidTokenError("Verification or reset token has expired.") from exc

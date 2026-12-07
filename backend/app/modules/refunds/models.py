@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 from enum import Enum
-import uuid
+from uuid6 import uuid7
 from typing import TYPE_CHECKING, Optional
 from sqlalchemy import Boolean, DateTime, Enum as SAEnum, Float, ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -20,14 +20,13 @@ class RefundStatus(str, Enum):
 class Refund(Base):
     __tablename__ = "refunds"
 
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid7()))
     order_id: Mapped[str] = mapped_column(
-        String(32),
+        String(36),
         ForeignKey("orders.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
-    amount: Mapped[float] = mapped_column(Float, nullable=False)
     reason: Mapped[str] = mapped_column(String(255), nullable=False)
     status: Mapped[RefundStatus] = mapped_column(
         SAEnum(RefundStatus, values_callable=lambda e: [m.value for m in e], native_enum=False, length=32),

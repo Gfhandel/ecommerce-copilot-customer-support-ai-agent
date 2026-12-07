@@ -32,6 +32,7 @@ dependencies = [
     "fastapi-mail>=1.4.1",
     "asgiref>=3.8.0",
     "pgvector>=0.5.1",
+    "uuid6>=2025.0.1",
 ]
 
 [project.optional-dependencies]

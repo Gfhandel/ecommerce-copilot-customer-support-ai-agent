@@ -5,14 +5,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.core.exceptions import RBACPermissionDenied
-from app.modules.threads.models import (
-    ChatMessage,
+from app.modules.threads.enums import (
     HITLStatus,
     HITLType,
     MessageRole,
-    ThreadMetadata,
     ToolExecutionStatus,
 )
+from app.modules.threads.models import ChatMessage, ThreadMetadata
 from app.modules.threads.repository import ThreadRepository
 from app.modules.threads.schemas import (
     HITLActionDTO,
@@ -114,12 +113,9 @@ class ThreadService:
         else:
             meta.last_message_at = now
 
-        msg_count = await self.repo.count_messages(thread_id)
-        msg_id = f"msg_{thread_id}_{msg_count + 1}"
         resolved_role = role if isinstance(role, MessageRole) else MessageRole(str(role).upper())
 
         msg = ChatMessage(
-            id=msg_id,
             thread_id=thread_id,
             user_id=user_id,
             role=resolved_role,

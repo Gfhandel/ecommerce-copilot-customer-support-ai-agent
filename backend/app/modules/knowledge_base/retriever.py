@@ -39,32 +39,39 @@ async def hybrid_search(
     top_k: int = 5,
     rrf_k: int = 60,
 ) -> List[SearchChunkDTO]:
-    """Pre-filtered (active_version) Hybrid Vector + BM25 RRF Search."""
+    """Pre-filtered (active_version) Hybrid pgvector + BM25 RRF Search."""
+    query_vector: List[float] | None = None
+    try:
+        model = get_embedding_model()
+        query_vector = [float(x) for x in next(model.embed([query]))]
+    except Exception:
+        query_vector = None
+
+    vec_rank: Dict[str, int] = {}
     async with get_session() as session:
         repo = KnowledgeBaseRepository(session)
         active_version = await repo.get_active_version()
         candidate_chunks = await repo.list_active_chunks(version=active_version)
+        if not candidate_chunks:
+            return []
 
-    if not candidate_chunks:
-        return []
-
-    # Vector search rank
-    query_vector = None
-    try:
-        model = get_embedding_model()
-        query_vector = list(next(model.embed([query])))
-    except Exception:
-        query_vector = None
-
-    vector_scored: List[Tuple[float, KBChunk]] = []
-    for c in candidate_chunks:
-        sim = 0.0
-        if query_vector is not None and c.embedding is not None:
-            sim = cosine_similarity(query_vector, c.embedding)
-        vector_scored.append((sim, c))
-
-    vector_scored.sort(key=lambda x: x[0], reverse=True)
-    vec_rank: Dict[str, int] = {rec.id: rank + 1 for rank, (_, rec) in enumerate(vector_scored)}
+        dialect_name = session.bind.dialect.name if session.bind else ""
+        if query_vector is not None and dialect_name == "postgresql":
+            pg_ranked = await repo.vector_search_chunks(
+                version=active_version,
+                query_vector=query_vector,
+                limit=max(top_k * 4, len(candidate_chunks)),
+            )
+            vec_rank = {rec.id: rank + 1 for rank, rec in enumerate(pg_ranked)}
+        else:
+            vector_scored: List[Tuple[float, KBChunk]] = []
+            for c in candidate_chunks:
+                sim = 0.0
+                if query_vector is not None and c.embedding is not None:
+                    sim = cosine_similarity(query_vector, c.embedding)
+                vector_scored.append((sim, c))
+            vector_scored.sort(key=lambda x: x[0], reverse=True)
+            vec_rank = {rec.id: rank + 1 for rank, (_, rec) in enumerate(vector_scored)}
 
     # BM25 search rank
     q_tokens = [t.lower() for t in re.findall(r"\w+", query) if len(t) > 2]

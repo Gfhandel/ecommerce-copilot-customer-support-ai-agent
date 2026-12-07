@@ -57,4 +57,5 @@ async def escalate(
         customer_id=deps.user_id,
         reason=payload.reason,
         urgency=payload.urgency,
+        ticket_id=payload.ticket_id,
     )

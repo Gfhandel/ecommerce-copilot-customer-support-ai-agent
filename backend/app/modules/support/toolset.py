@@ -1,11 +1,12 @@
 from typing import List, Optional
 from pydantic_ai import RunContext
-from pydantic_ai.exceptions import CallDeferred
+from pydantic_ai.exceptions import CallDeferred, ToolFailed
 from pydantic_ai.toolsets import FunctionToolset
 
 from app.core.database import get_session
 from app.core.deps import ERPDeps
-from app.modules.support.models import TicketCategory, TicketUrgency
+from app.modules.copilot.enums import DeferredWidget
+from app.modules.support.enums import TicketCategory, TicketUrgency
 from app.modules.support.repository import SupportTicketRepository
 from app.modules.support.service import SupportService
 
@@ -49,25 +50,31 @@ async def request_human_escalation(
     ctx: RunContext[ERPDeps],
     reason: str,
     urgency: TicketUrgency = TicketUrgency.HIGH,
+    ticket_id: Optional[str] = None,
 ) -> dict:
-    """Escalate the current interaction to a human support specialist.
+    """Escalate the current interaction or an existing support ticket to a human support specialist.
 
     Use this when the customer asks to speak with a human or manager, or when an issue
     cannot be resolved with automated policies.
 
     Args:
-        ctx: Execution context containing tenant_id and caller user_id.
+        ctx: Execution context containing caller user_id and role.
         reason: Explanation of why human handover is required.
         urgency: TicketUrgency enum ('MEDIUM', 'HIGH', or 'CRITICAL').
+        ticket_id: Optional existing ticket UUID or ticket number (e.g. 'TK-101') to escalate.
     """
-    async with get_session() as session:
-        svc = SupportService(SupportTicketRepository(session))
-        res = await svc.escalate_to_human(
-            customer_id=ctx.deps.user_id,
-            reason=reason,
-            urgency=urgency,
-        )
-        return res.model_dump()
+    try:
+        async with get_session() as session:
+            svc = SupportService(SupportTicketRepository(session))
+            res = await svc.escalate_to_human(
+                customer_id=ctx.deps.user_id,
+                reason=reason,
+                urgency=urgency,
+                ticket_id=ticket_id,
+            )
+            return res.model_dump()
+    except Exception as exc:
+        raise ToolFailed(f"Could not escalate ticket: {str(exc)}")
 
 
 @support_toolset.tool
@@ -89,7 +96,7 @@ async def request_refund_details_form(
 
     raise CallDeferred(
         metadata={
-            "widget": "refund_details_form",
+            "widget": DeferredWidget.REFUND_DETAILS_FORM.value,
             "order_id": order_id,
             "fields": requested_fields,
             "instructions": f"Please fill in the required return details for {order_id} to continue.",

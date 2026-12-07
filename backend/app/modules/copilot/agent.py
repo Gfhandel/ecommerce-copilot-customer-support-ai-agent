@@ -6,14 +6,12 @@ from pydantic_ai.messages import ModelMessage, ToolCallPart, ToolReturnPart
 from app.core.config import settings
 from app.core.database import get_session
 from app.core.deps import ERPDeps
+from app.modules.copilot.enums import ToolName
 from app.modules.copilot.schemas import (
     ApprovalDecision,
     FormSubmission,
-    HITLStatus,
-    HITLType,
-    ToolExecutionStatus,
-    ToolName,
 )
+from app.modules.threads.enums import HITLStatus, HITLType, ToolExecutionStatus
 from app.modules.knowledge_base.toolset import kb_toolset
 from app.modules.orders.repository import OrderRepository
 from app.modules.orders.service import OrderService
@@ -164,11 +162,6 @@ async def _handle_pre_approved_refund(
     if not order_id:
         raise ValueError("Missing required 'order_id' in approval decision.")
 
-    raw_amount = override_args.get("amount")
-    if raw_amount is None:
-        raise ValueError("Missing required 'amount' in approval decision.")
-    amount = _validate_positive_amount(raw_amount, field_name="amount")
-
     reason = decision.reason or override_args.get("reason")
     if not reason:
         raise ValueError("Missing required 'reason' in approval decision.")
@@ -177,7 +170,6 @@ async def _handle_pre_approved_refund(
         svc = RefundService(RefundRepository(session))
         refund = await svc.execute_refund(
             order_id=order_id,
-            amount=amount,
             reason=reason,
             approved_by=deps.user_id,
             auto_approved=False,
@@ -191,14 +183,14 @@ async def _handle_pre_approved_refund(
     return {
         "content": (
             f"### Refund Approved and Processed\n\n"
-            f"A refund of **${amount:.2f}** has been processed for order **{order_id}**.\n\n"
+            f"A refund of **${refund.amount:.2f}** has been processed for order **{order_id}**.\n\n"
             f"- **New Status**: `{refund.new_status.value}`\n"
             f"- **Approval**: Approved by Manager `{deps.user_id}`{stripe_info}"
         ),
         "tool_calls": [
             {
                 "tool_name": ToolName.ISSUE_REFUND.value,
-                "args": {"order_id": order_id, "amount": amount, "reason": reason},
+                "args": {"order_id": order_id, "reason": reason},
                 "output": refund.model_dump(),
                 "status": ToolExecutionStatus.COMPLETED.value,
             }
@@ -223,10 +215,10 @@ async def _handle_deferred_form(
 
     return {
         "content": (
-            f"### Return Details Received for **{order.id}**\n\n"
+            f"### Return Details Received for **{order.order_number}**\n\n"
             f"Thank you for submitting the required details:\n\n"
             f"{submitted_lines}\n\n"
-            f"Your return claim for order **{order.id}** (${order.total_amount:.2f} {order.currency.value}) is now queued for review."
+            f"Your return claim for order **{order.order_number}** (${order.total_amount:.2f} {order.currency.value}) is now queued for review."
         ),
         "tool_calls": [
             {

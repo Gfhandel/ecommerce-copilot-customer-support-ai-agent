@@ -6,6 +6,8 @@ from pydantic_ai.toolsets import FunctionToolset
 from app.core.config import settings
 from app.core.database import get_session
 from app.core.deps import ERPDeps, UserRole
+from app.modules.copilot.enums import ActionType
+from app.modules.orders.enums import OrderStatus
 from app.modules.orders.repository import OrderRepository
 from app.modules.orders.service import OrderService
 from app.modules.refunds.repository import RefundRepository
@@ -31,24 +33,30 @@ async def issue_refund(
         order_id: The order identifier format 'ORD-XXXX'.
         reason: Explanation/justification for the refund request.
     """
-    cleaned_id = order_id.strip().upper()
-    if not re.match(r"^ORD-\d{4}$", cleaned_id):
-        raise ModelRetry(f"Invalid order ID format '{order_id}'. Must be 'ORD-XXXX'.")
+    cleaned_id = order_id.strip()
+    upper_id = cleaned_id.upper()
+    is_order_num = bool(re.match(r"^ORD-\d{4,}$", upper_id))
+    is_uuid = bool(re.match(r"^[0-9a-fA-F-]{36}$", cleaned_id))
+    if not is_order_num and not is_uuid:
+        raise ModelRetry(
+            f"Invalid order ID format '{order_id}'. Provide an order number (e.g. 'ORD-1042') or order UUID."
+        )
+    lookup_key = upper_id if is_order_num else cleaned_id
 
     async with get_session() as session:
         order_svc = OrderService(OrderRepository(session))
         try:
-            order = await order_svc.get_order_by_id(order_id=cleaned_id)
+            order = await order_svc.get_order_by_id(order_id=lookup_key)
         except Exception as e:
-            raise ToolFailed(f"Cannot refund order '{cleaned_id}': {str(e)}")
+            raise ToolFailed(f"Cannot refund order '{lookup_key}': {str(e)}")
 
         if not ctx.deps.is_manager and order.customer_id != ctx.deps.user_id:
-            raise ToolFailed(f"Access denied: Order '{cleaned_id}' belongs to another customer.")
+            raise ToolFailed(f"Access denied: Order '{lookup_key}' belongs to another customer.")
 
-        refundable_amount = round(order.total_amount - order.refunded_amount, 2)
-        if refundable_amount <= 0:
-            raise ToolFailed(f"Order '{cleaned_id}' has no remaining refundable balance.")
+        if order.status == OrderStatus.REFUNDED or order.total_amount <= 0:
+            raise ToolFailed(f"Order '{order.order_number}' has already been refunded or has no refundable balance.")
 
+        refundable_amount = order.total_amount
         refund_svc = RefundService(RefundRepository(session))
         threshold = settings.AUTO_APPROVE_REFUND_LIMIT
 
@@ -56,15 +64,16 @@ async def issue_refund(
             is_pre_approved = getattr(ctx, "tool_call_approved", False)
             if not is_pre_approved and not ctx.deps.is_manager:
                 pending = await refund_svc.execute_refund(
-                    order_id=cleaned_id,
+                    order_id=order.id,
                     reason=reason,
                     approved_by=None,
                 )
                 raise ApprovalRequired(
                     metadata={
-                        "action": "issue_refund",
+                        "action": ActionType.ISSUE_REFUND.value,
                         "refund_id": pending.refund_id,
-                        "order_id": cleaned_id,
+                        "order_id": order.id,
+                        "order_number": order.order_number,
                         "amount": refundable_amount,
                         "reason": reason,
                         "required_role": UserRole.MANAGER.value,
@@ -74,7 +83,7 @@ async def issue_refund(
                 )
 
         result = await refund_svc.execute_refund(
-            order_id=cleaned_id,
+            order_id=order.id,
             reason=reason,
             approved_by=ctx.deps.user_id if ctx.deps.is_manager else None,
             auto_approved=(refundable_amount <= threshold),

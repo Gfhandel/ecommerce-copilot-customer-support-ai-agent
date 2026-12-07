@@ -21,25 +21,29 @@ async def lookup_order(ctx: RunContext[ERPDeps], order_id: str) -> dict:
         ctx: Execution context containing tenant_id.
         order_id: Order identifier formatted strictly as 'ORD-XXXX' (e.g. ORD-1042).
     """
-    cleaned_id = order_id.strip().upper()
-    if not re.match(r"^ORD-\d{4}$", cleaned_id):
+    cleaned_id = order_id.strip()
+    upper_id = cleaned_id.upper()
+    is_order_num = bool(re.match(r"^ORD-\d{4,}$", upper_id))
+    is_uuid = bool(re.match(r"^[0-9a-fA-F-]{36}$", cleaned_id))
+    if not is_order_num and not is_uuid:
         raise ModelRetry(
-            f"Invalid order format '{order_id}'. Order IDs must follow the format 'ORD-XXXX' (e.g. ORD-1042)."
+            f"Invalid order format '{order_id}'. Provide an order number (e.g. 'ORD-1042') or order UUID."
         )
+    lookup_key = upper_id if is_order_num else cleaned_id
 
     try:
         async with get_session() as session:
             svc = OrderService(OrderRepository(session))
-            dto = await svc.get_order_by_id(order_id=cleaned_id)
+            dto = await svc.get_order_by_id(order_id=lookup_key)
             if not ctx.deps.is_manager and dto.customer_id != ctx.deps.user_id:
-                raise ToolFailed(f"Access denied: Order '{cleaned_id}' belongs to another customer.")
-            tracking = await svc.get_order_tracking(order_id=cleaned_id)
+                raise ToolFailed(f"Access denied: Order '{lookup_key}' belongs to another customer.")
+            tracking = await svc.get_order_tracking(order_id=lookup_key)
             return {
                 **dto.model_dump(),
                 "tracking_url": tracking.tracking_url,
             }
     except Exception as e:
-        raise ToolFailed(f"Could not retrieve order '{cleaned_id}': {str(e)}")
+        raise ToolFailed(f"Could not retrieve order '{lookup_key}': {str(e)}")
 
 
 @orders_toolset.tool

@@ -13,3 +13,4 @@ class ProductDTO(BaseModel):
     currency: Currency
     stock_quantity: int
     created_at: datetime
+    updated_at: datetime

@@ -106,115 +106,107 @@ async def seed_test_database():
             ),
         ])
 
-        products = [
-            Product(
-                id="PROD-KB01",
-                sku="KB-RGB-01",
-                slug="mechanical-keyboard-rgb",
-                name="Mechanical Keyboard RGB",
-                description="Tactile mechanical keyboard",
-                price=69.50,
-                currency=Currency.USD,
-                stock_quantity=40,
-                created_at=datetime(2026, 11, 1, 10, 0, 0, tzinfo=timezone.utc),
-            ),
-            Product(
-                id="PROD-DP01",
-                sku="DP-EXT-01",
-                slug="extended-desk-pad",
-                name="Extended Desk Pad",
-                description="XXL desk mat",
-                price=15.00,
-                currency=Currency.USD,
-                stock_quantity=100,
-                created_at=datetime(2026, 11, 1, 10, 0, 0, tzinfo=timezone.utc),
-            ),
-            Product(
-                id="PROD-MN01",
-                sku="MN-4K-144",
-                slug="27-inch-4k-144hz-gaming-monitor",
-                name="27-inch 4K 144Hz Gaming Monitor",
-                description="IPS 4K monitor",
-                price=349.00,
-                currency=Currency.USD,
-                stock_quantity=12,
-                created_at=datetime(2026, 11, 1, 10, 0, 0, tzinfo=timezone.utc),
-            ),
-            Product(
-                id="PROD-DK01",
-                sku="DK-ERG-01",
-                slug="ergonomic-standing-desk-pro",
-                name="Ergonomic Standing Desk Pro",
-                description="Sit-stand desk",
-                price=1200.00,
-                currency=Currency.USD,
-                stock_quantity=5,
-                created_at=datetime(2026, 11, 1, 10, 0, 0, tzinfo=timezone.utc),
-            ),
-        ]
-        session.add_all(products)
+        prod_kb = Product(
+            sku="KB-RGB-01",
+            slug="mechanical-keyboard-rgb",
+            name="Mechanical Keyboard RGB",
+            description="Tactile mechanical keyboard",
+            price=69.50,
+            currency=Currency.USD,
+            stock_quantity=40,
+            created_at=datetime(2026, 11, 1, 10, 0, 0, tzinfo=timezone.utc),
+        )
+        prod_dp = Product(
+            sku="DP-EXT-01",
+            slug="extended-desk-pad",
+            name="Extended Desk Pad",
+            description="XXL desk mat",
+            price=15.00,
+            currency=Currency.USD,
+            stock_quantity=100,
+            created_at=datetime(2026, 11, 1, 10, 0, 0, tzinfo=timezone.utc),
+        )
+        prod_mn = Product(
+            sku="MN-4K-144",
+            slug="27-inch-4k-144hz-gaming-monitor",
+            name="27-inch 4K 144Hz Gaming Monitor",
+            description="IPS 4K monitor",
+            price=349.00,
+            currency=Currency.USD,
+            stock_quantity=12,
+            created_at=datetime(2026, 11, 1, 10, 0, 0, tzinfo=timezone.utc),
+        )
+        prod_dk = Product(
+            sku="DK-ERG-01",
+            slug="ergonomic-standing-desk-pro",
+            name="Ergonomic Standing Desk Pro",
+            description="Sit-stand desk",
+            price=1200.00,
+            currency=Currency.USD,
+            stock_quantity=5,
+            created_at=datetime(2026, 11, 1, 10, 0, 0, tzinfo=timezone.utc),
+        )
+        session.add_all([prod_kb, prod_dp, prod_mn, prod_dk])
+        await session.flush()
 
-        orders = [
-            Order(
-                id="ORD-1042",
-                customer_id="usr_alice",
-                status=OrderStatus.SHIPPED,
-                carrier=OrderCarrier.FEDEX,
-                tracking_number="FDX-99882211",
-                total_amount=84.50,
-                currency=Currency.USD,
-                estimated_delivery=date(2026, 12, 3),
-                created_at=datetime(2026, 11, 20, 10, 15, 0, tzinfo=timezone.utc),
-            ),
-            Order(
-                id="ORD-2089",
-                customer_id="usr_alice",
-                status=OrderStatus.DELIVERED,
-                carrier=OrderCarrier.UPS,
-                tracking_number="UPS-44332211",
-                total_amount=349.00,
-                currency=Currency.USD,
-                estimated_delivery=date(2026, 11, 25),
-                created_at=datetime(2026, 11, 22, 14, 45, 0, tzinfo=timezone.utc),
-            ),
-            Order(
-                id="ORD-3310",
-                customer_id="usr_david",
-                status=OrderStatus.PROCESSING,
-                carrier=OrderCarrier.DHL,
-                tracking_number="DHL-11223344",
-                total_amount=1200.00,
-                currency=Currency.USD,
-                estimated_delivery=date(2026, 12, 6),
-                created_at=datetime(2026, 11, 25, 9, 0, 0, tzinfo=timezone.utc),
-            ),
-        ]
-        session.add_all(orders)
+        ord_1042 = Order(
+            order_number="ORD-1042",
+            customer_id="usr_alice",
+            status=OrderStatus.SHIPPED,
+            carrier=OrderCarrier.FEDEX,
+            tracking_number="FDX-99882211",
+            total_amount=84.50,
+            currency=Currency.USD,
+            estimated_delivery=date(2026, 12, 3),
+            created_at=datetime(2026, 11, 20, 10, 15, 0, tzinfo=timezone.utc),
+        )
+        ord_2089 = Order(
+            order_number="ORD-2089",
+            customer_id="usr_alice",
+            status=OrderStatus.DELIVERED,
+            carrier=OrderCarrier.UPS,
+            tracking_number="UPS-44332211",
+            total_amount=349.00,
+            currency=Currency.USD,
+            estimated_delivery=date(2026, 11, 25),
+            created_at=datetime(2026, 11, 22, 14, 45, 0, tzinfo=timezone.utc),
+        )
+        ord_3310 = Order(
+            order_number="ORD-3310",
+            customer_id="usr_david",
+            status=OrderStatus.PROCESSING,
+            carrier=OrderCarrier.DHL,
+            tracking_number="DHL-11223344",
+            total_amount=1200.00,
+            currency=Currency.USD,
+            estimated_delivery=date(2026, 12, 6),
+            created_at=datetime(2026, 11, 25, 9, 0, 0, tzinfo=timezone.utc),
+        )
+        session.add_all([ord_1042, ord_2089, ord_3310])
+        await session.flush()
         session.add_all([
-            OrderItem(order_id="ORD-1042", product_id="PROD-KB01", quantity=1, unit_price=69.50),
-            OrderItem(order_id="ORD-1042", product_id="PROD-DP01", quantity=1, unit_price=15.00),
-            OrderItem(order_id="ORD-2089", product_id="PROD-MN01", quantity=1, unit_price=349.00),
-            OrderItem(order_id="ORD-3310", product_id="PROD-DK01", quantity=1, unit_price=1200.00),
+            OrderItem(order_id=ord_1042.id, product_id=prod_kb.id, quantity=1, unit_price=69.50),
+            OrderItem(order_id=ord_1042.id, product_id=prod_dp.id, quantity=1, unit_price=15.00),
+            OrderItem(order_id=ord_2089.id, product_id=prod_mn.id, quantity=1, unit_price=349.00),
+            OrderItem(order_id=ord_3310.id, product_id=prod_dk.id, quantity=1, unit_price=1200.00),
         ])
 
         session.add(KBActiveVersion(id=1, active_version="v1"))
-        session.add_all([
-            KBDocument(
-                id="doc_policy",
-                title="Standard Return Policy",
-                created_at=datetime(2026, 11, 20, 10, 0, 0, tzinfo=timezone.utc),
-            ),
-            KBDocument(
-                id="doc_warranty",
-                title="Warranty Information",
-                created_at=datetime(2026, 11, 20, 10, 0, 0, tzinfo=timezone.utc),
-            ),
-        ])
+        doc_policy = KBDocument(
+            slug="doc_policy",
+            title="Standard Return Policy",
+            created_at=datetime(2026, 11, 20, 10, 0, 0, tzinfo=timezone.utc),
+        )
+        doc_warranty = KBDocument(
+            slug="doc_warranty",
+            title="Warranty Information",
+            created_at=datetime(2026, 11, 20, 10, 0, 0, tzinfo=timezone.utc),
+        )
+        session.add_all([doc_policy, doc_warranty])
         await session.flush()
         session.add_all([
             KBChunk(
-                id="chunk-01",
-                document_id="doc_policy",
+                document_id=doc_policy.id,
                 title="Standard Return Policy",
                 content="Customers can return eligible items within 30 days of delivery for a full refund. Items must be in original condition.",
                 version="v1",
@@ -222,8 +214,7 @@ async def seed_test_database():
                 created_at=datetime(2026, 11, 20, 10, 0, 0, tzinfo=timezone.utc),
             ),
             KBChunk(
-                id="chunk-02",
-                document_id="doc_warranty",
+                document_id=doc_warranty.id,
                 title="Warranty Information",
                 content="All electronics are covered under our 1-year limited warranty against manufacturer hardware defects.",
                 version="v1",
@@ -392,7 +383,7 @@ async def test_04_order_lookup_and_rbac():
 
         prod_resp = await client.get("/api/products", headers=headers)
         assert prod_resp.status_code == 200
-        assert any(p["id"] == "PROD-KB01" for p in prod_resp.json())
+        assert any(p["sku"] == "KB-RGB-01" for p in prod_resp.json())
 
         iso = await client.get("/api/orders/ORD-3310", headers=headers)
         assert iso.status_code == 403
@@ -433,7 +424,7 @@ async def test_06_hitl_approval_by_manager():
             json={
                 "thread_id": "test_thread_mgr",
                 "approval": {
-                    "action": "issue_refund",
+                    "action": "ISSUE_REFUND",
                     "approved": True,
                     "order_id": "ORD-2089",
                     "reason": "VIP customer approved",
@@ -459,7 +450,7 @@ async def test_07_hitl_approval_rbac_rejection():
             json={
                 "thread_id": "test_thread_unauth",
                 "approval": {
-                    "action": "issue_refund",
+                    "action": "ISSUE_REFUND",
                     "approved": True,
                     "order_id": "ORD-2089",
                     "override_args": {"order_id": "ORD-2089", "amount": 349.0, "reason": "Self approve"},
@@ -482,7 +473,7 @@ async def test_08_resume_call_deferred_form():
             json={
                 "thread_id": "test_thread_form",
                 "form_submission": {
-                    "widget": "refund_details_form",
+                    "widget": "REFUND_DETAILS_FORM",
                     "order_id": "ORD-1042",
                     "data": {
                         "reason": "Arrived damaged, keycap broken",
@@ -558,7 +549,7 @@ async def test_12_refund_pending_approval_and_manager_dashboard():
     async with TestSessionLocal() as session:
         session.add(
             Order(
-                id="ORD-5555",
+                order_number="ORD-5555",
                 customer_id="usr_alice",
                 status=OrderStatus.DELIVERED,
                 carrier=OrderCarrier.FEDEX,
@@ -611,8 +602,8 @@ async def test_12_refund_pending_approval_and_manager_dashboard():
         async with TestSessionLocal() as session:
             session.add(
                 Order(
-                    id="ORD-5556",
-                        customer_id="usr_alice",
+                    order_number="ORD-5556",
+                    customer_id="usr_alice",
                     status=OrderStatus.DELIVERED,
                     carrier=OrderCarrier.UPS,
                     tracking_number="UPS-55560000",
@@ -668,3 +659,30 @@ async def test_13_support_ticket_agent_classification_and_manager_assignment():
             assert ticket["urgency"] == "HIGH"
             assert ticket["status"] == "OPEN"
             assert ticket["assigned_to"] == "usr_carol"
+            assert ticket["ticket_number"].startswith("TK-")
+            assert ticket["updated_at"] is not None
+
+            # Escalate the existing ticket to a human specialist
+            esc_resp = await client.post(
+                "/api/support/escalate",
+                json={
+                    "ticket_id": ticket["ticket_number"],
+                    "reason": "Customer requested urgent replacement from a specialist.",
+                    "urgency": "CRITICAL",
+                },
+                headers=cust_headers,
+            )
+            assert esc_resp.status_code == 200
+            escalated = esc_resp.json()
+            assert escalated["ticket_id"] == ticket["id"]
+            assert escalated["ticket_number"] == ticket["ticket_number"]
+            assert escalated["status"] == "ESCALATED"
+
+            # Another user cannot escalate someone else's ticket
+            other_headers = await _login_headers(client, "david@globex.com")
+            forbidden_esc = await client.post(
+                "/api/support/escalate",
+                json={"ticket_id": ticket["ticket_number"], "reason": "Unauthorized escalation"},
+                headers=other_headers,
+            )
+            assert forbidden_esc.status_code == 403

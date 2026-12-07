@@ -1,11 +1,12 @@
 from datetime import datetime
 from typing import List, Optional
 from pydantic import BaseModel, Field
-from app.modules.support.models import TicketCategory, TicketStatus, TicketUrgency
+from app.modules.support.enums import TicketCategory, TicketStatus, TicketUrgency
 
 
 class SupportTicketDTO(BaseModel):
-    id: str = Field(..., description="Ticket ID format: TK-XXXX")
+    id: str
+    ticket_number: str = Field(..., description="Ticket number format: TK-XXXX")
     customer_id: str
     subject: str
     category: TicketCategory
@@ -13,6 +14,7 @@ class SupportTicketDTO(BaseModel):
     urgency: TicketUrgency
     status: TicketStatus
     created_at: datetime
+    updated_at: datetime
     assigned_to: Optional[str] = None
 
 
@@ -26,10 +28,15 @@ class CreateTicketRequest(BaseModel):
 class EscalationRequest(BaseModel):
     reason: str = Field(..., min_length=3)
     urgency: TicketUrgency = Field(default=TicketUrgency.HIGH)
+    ticket_id: Optional[str] = Field(
+        None,
+        description="Optional existing ticket UUID or ticket number (e.g. TK-101) to escalate",
+    )
 
 
 class EscalationResult(BaseModel):
     ticket_id: str
+    ticket_number: str
     status: TicketStatus
     queue_position: int
     estimated_response_minutes: int

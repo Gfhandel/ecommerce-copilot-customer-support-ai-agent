@@ -8,7 +8,8 @@ from app.modules.auth.utils import generate_passwd_hash
 from app.modules.knowledge_base.models import KBActiveVersion, KBChunk, KBDocument
 from app.modules.orders.models import Order, OrderCarrier, OrderItem, OrderStatus
 from app.modules.products.models import Currency, Product
-from app.modules.support.models import SupportTicket, TicketCategory, TicketStatus, TicketUrgency
+from app.modules.support.enums import TicketCategory, TicketStatus, TicketUrgency
+from app.modules.support.models import SupportTicket
 
 
 async def seed_database_if_empty() -> None:
@@ -66,128 +67,119 @@ async def seed_database_if_empty() -> None:
         for u in users:
             session.add(u)
 
-        products = [
-            Product(
-                id="PROD-KB01",
-                sku="KB-RGB-01",
-                slug="mechanical-keyboard-rgb",
-                name="Mechanical Keyboard RGB",
-                description="Tactile mechanical gaming keyboard with per-key RGB lighting.",
-                price=69.50,
-                currency=Currency.USD,
-                stock_quantity=42,
-                created_at=datetime(2026, 11, 1, 10, 0, 0, tzinfo=timezone.utc),
-            ),
-            Product(
-                id="PROD-DP01",
-                sku="DP-EXT-01",
-                slug="extended-desk-pad",
-                name="Extended Desk Pad",
-                description="Water-resistant stitched-edge XXL desk mat.",
-                price=15.00,
-                currency=Currency.USD,
-                stock_quantity=120,
-                created_at=datetime(2026, 11, 1, 10, 0, 0, tzinfo=timezone.utc),
-            ),
-            Product(
-                id="PROD-MN01",
-                sku="MN-4K-144",
-                slug="27-inch-4k-144hz-gaming-monitor",
-                name="27-inch 4K 144Hz Gaming Monitor",
-                description="IPS 1ms UHD 144Hz HDR gaming display.",
-                price=349.00,
-                currency=Currency.USD,
-                stock_quantity=15,
-                created_at=datetime(2026, 11, 1, 10, 0, 0, tzinfo=timezone.utc),
-            ),
-            Product(
-                id="PROD-LP01",
-                sku="LP-PRO-32",
-                slug="pro-ultra-laptop-32gb-ram",
-                name="Pro Ultra Laptop 32GB RAM",
-                description="16-inch workstation laptop with 32GB unified memory.",
-                price=1299.00,
-                currency=Currency.USD,
-                stock_quantity=8,
-                created_at=datetime(2026, 11, 1, 10, 0, 0, tzinfo=timezone.utc),
-            ),
-            Product(
-                id="PROD-DK01",
-                sku="DK-ERG-01",
-                slug="ergonomic-standing-desk",
-                name="Ergonomic Standing Desk",
-                description="Dual-motor sit-stand desk frame with bamboo top.",
-                price=450.00,
-                currency=Currency.USD,
-                stock_quantity=19,
-                created_at=datetime(2026, 11, 1, 10, 0, 0, tzinfo=timezone.utc),
-            ),
-        ]
-        for p in products:
-            session.add(p)
+        prod_kb = Product(
+            sku="KB-RGB-01",
+            slug="mechanical-keyboard-rgb",
+            name="Mechanical Keyboard RGB",
+            description="Tactile mechanical gaming keyboard with per-key RGB lighting.",
+            price=69.50,
+            currency=Currency.USD,
+            stock_quantity=42,
+            created_at=datetime(2026, 11, 1, 10, 0, 0, tzinfo=timezone.utc),
+        )
+        prod_dp = Product(
+            sku="DP-EXT-01",
+            slug="extended-desk-pad",
+            name="Extended Desk Pad",
+            description="Water-resistant stitched-edge XXL desk mat.",
+            price=15.00,
+            currency=Currency.USD,
+            stock_quantity=120,
+            created_at=datetime(2026, 11, 1, 10, 0, 0, tzinfo=timezone.utc),
+        )
+        prod_mn = Product(
+            sku="MN-4K-144",
+            slug="27-inch-4k-144hz-gaming-monitor",
+            name="27-inch 4K 144Hz Gaming Monitor",
+            description="IPS 1ms UHD 144Hz HDR gaming display.",
+            price=349.00,
+            currency=Currency.USD,
+            stock_quantity=15,
+            created_at=datetime(2026, 11, 1, 10, 0, 0, tzinfo=timezone.utc),
+        )
+        prod_lp = Product(
+            sku="LP-PRO-32",
+            slug="pro-ultra-laptop-32gb-ram",
+            name="Pro Ultra Laptop 32GB RAM",
+            description="16-inch workstation laptop with 32GB unified memory.",
+            price=1299.00,
+            currency=Currency.USD,
+            stock_quantity=8,
+            created_at=datetime(2026, 11, 1, 10, 0, 0, tzinfo=timezone.utc),
+        )
+        prod_dk = Product(
+            sku="DK-ERG-01",
+            slug="ergonomic-standing-desk",
+            name="Ergonomic Standing Desk",
+            description="Dual-motor sit-stand desk frame with bamboo top.",
+            price=450.00,
+            currency=Currency.USD,
+            stock_quantity=19,
+            created_at=datetime(2026, 11, 1, 10, 0, 0, tzinfo=timezone.utc),
+        )
+        session.add_all([prod_kb, prod_dp, prod_mn, prod_lp, prod_dk])
+        await session.flush()
 
-        orders = [
-            Order(
-                id="ORD-1042",
-                customer_id="usr_alice",
-                carrier=OrderCarrier.FEDEX,
-                tracking_number="FX-8931201948US",
-                status=OrderStatus.IN_TRANSIT,
-                total_amount=84.50,
-                currency=Currency.USD,
-                estimated_delivery=date(2026, 12, 2),
-                created_at=datetime(2026, 11, 20, 10, 20, 0, tzinfo=timezone.utc),
-            ),
-            Order(
-                id="ORD-2089",
-                customer_id="usr_alice",
-                carrier=OrderCarrier.UPS,
-                tracking_number="UPS-449102837190",
-                status=OrderStatus.DELIVERED,
-                total_amount=349.00,
-                currency=Currency.USD,
-                estimated_delivery=date(2026, 11, 25),
-                created_at=datetime(2026, 11, 22, 14, 50, 0, tzinfo=timezone.utc),
-            ),
-            Order(
-                id="ORD-3011",
-                customer_id="usr_bob",
-                carrier=OrderCarrier.DHL,
-                tracking_number="DHL-992104812",
-                status=OrderStatus.PROCESSING,
-                total_amount=1299.00,
-                currency=Currency.USD,
-                estimated_delivery=date(2026, 12, 5),
-                created_at=datetime(2026, 11, 24, 9, 25, 0, tzinfo=timezone.utc),
-            ),
-            Order(
-                id="ORD-9001",
-                customer_id="usr_david",
-                carrier=OrderCarrier.FEDEX,
-                tracking_number="FX-7710293847US",
-                status=OrderStatus.DELIVERED,
-                total_amount=450.00,
-                currency=Currency.USD,
-                estimated_delivery=date(2026, 11, 25),
-                created_at=datetime(2026, 11, 25, 12, 5, 0, tzinfo=timezone.utc),
-            ),
-        ]
-        for ord_rec in orders:
-            session.add(ord_rec)
+        ord_1042 = Order(
+            order_number="ORD-1042",
+            customer_id="usr_alice",
+            carrier=OrderCarrier.FEDEX,
+            tracking_number="FX-8931201948US",
+            status=OrderStatus.IN_TRANSIT,
+            total_amount=84.50,
+            currency=Currency.USD,
+            estimated_delivery=date(2026, 12, 2),
+            created_at=datetime(2026, 11, 20, 10, 20, 0, tzinfo=timezone.utc),
+        )
+        ord_2089 = Order(
+            order_number="ORD-2089",
+            customer_id="usr_alice",
+            carrier=OrderCarrier.UPS,
+            tracking_number="UPS-449102837190",
+            status=OrderStatus.DELIVERED,
+            total_amount=349.00,
+            currency=Currency.USD,
+            estimated_delivery=date(2026, 11, 25),
+            created_at=datetime(2026, 11, 22, 14, 50, 0, tzinfo=timezone.utc),
+        )
+        ord_3011 = Order(
+            order_number="ORD-3011",
+            customer_id="usr_bob",
+            carrier=OrderCarrier.DHL,
+            tracking_number="DHL-992104812",
+            status=OrderStatus.PROCESSING,
+            total_amount=1299.00,
+            currency=Currency.USD,
+            estimated_delivery=date(2026, 12, 5),
+            created_at=datetime(2026, 11, 24, 9, 25, 0, tzinfo=timezone.utc),
+        )
+        ord_9001 = Order(
+            order_number="ORD-9001",
+            customer_id="usr_david",
+            carrier=OrderCarrier.FEDEX,
+            tracking_number="FX-7710293847US",
+            status=OrderStatus.DELIVERED,
+            total_amount=450.00,
+            currency=Currency.USD,
+            estimated_delivery=date(2026, 11, 25),
+            created_at=datetime(2026, 11, 25, 12, 5, 0, tzinfo=timezone.utc),
+        )
+        session.add_all([ord_1042, ord_2089, ord_3011, ord_9001])
+        await session.flush()
 
         order_items = [
-            OrderItem(order_id="ORD-1042", product_id="PROD-KB01", quantity=1, unit_price=69.50),
-            OrderItem(order_id="ORD-1042", product_id="PROD-DP01", quantity=1, unit_price=15.00),
-            OrderItem(order_id="ORD-2089", product_id="PROD-MN01", quantity=1, unit_price=349.00),
-            OrderItem(order_id="ORD-3011", product_id="PROD-LP01", quantity=1, unit_price=1299.00),
-            OrderItem(order_id="ORD-9001", product_id="PROD-DK01", quantity=1, unit_price=450.00),
+            OrderItem(order_id=ord_1042.id, product_id=prod_kb.id, quantity=1, unit_price=69.50),
+            OrderItem(order_id=ord_1042.id, product_id=prod_dp.id, quantity=1, unit_price=15.00),
+            OrderItem(order_id=ord_2089.id, product_id=prod_mn.id, quantity=1, unit_price=349.00),
+            OrderItem(order_id=ord_3011.id, product_id=prod_lp.id, quantity=1, unit_price=1299.00),
+            OrderItem(order_id=ord_9001.id, product_id=prod_dk.id, quantity=1, unit_price=450.00),
         ]
         for oi in order_items:
             session.add(oi)
 
         tickets = [
             SupportTicket(
-                id="TK-101",
+                ticket_number="TK-101",
                 customer_id="usr_alice",
                 subject="RGB Keyboard Firmware Configuration",
                 category=TicketCategory.HARDWARE,
@@ -234,21 +226,19 @@ async def seed_database_if_empty() -> None:
                 "a human support specialist will respond within 15 minutes.",
             ),
         ]
-        session.add(
-            KBDocument(
-                id="doc_policies",
-                title="Store Policies & Guidelines",
-                created_at=now,
-            )
+        policies_doc = KBDocument(
+            slug="doc_policies",
+            title="Store Policies & Guidelines",
+            created_at=now,
         )
+        session.add(policies_doc)
         await session.flush()
 
-        for doc_id, title, content in seed_kb:
+        for _, title, content in seed_kb:
             chunk_hash = hashlib.sha256(content.encode()).hexdigest()
             session.add(
                 KBChunk(
-                    id=doc_id,
-                        document_id="doc_policies",
+                    document_id=policies_doc.id,
                     title=title,
                     content=content,
                     version="v1",

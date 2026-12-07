@@ -1,6 +1,7 @@
 from typing import List, Optional
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.modules.knowledge_base.models import KBActiveVersion, KBChunk, KBDocument
 
@@ -20,6 +21,17 @@ class KnowledgeBaseRepository:
         ver_rec = await self.get_active_version_record()
         return ver_rec.active_version if ver_rec else "v1"
 
+    async def list_documents(self, version: str) -> List[KBDocument]:
+        stmt = (
+            select(KBDocument)
+            .join(KBChunk, KBChunk.document_id == KBDocument.id)
+            .where(KBChunk.version == version)
+            .options(selectinload(KBDocument.chunks))
+            .distinct()
+        )
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
     async def list_all_chunks(self) -> List[KBChunk]:
         stmt = select(KBChunk)
         result = await self.session.execute(stmt)
@@ -30,12 +42,29 @@ class KnowledgeBaseRepository:
         result = await self.session.execute(stmt)
         return list(result.scalars().all())
 
+    async def vector_search_chunks(
+        self,
+        version: str,
+        query_vector: List[float],
+        limit: int = 20,
+    ) -> List[KBChunk]:
+        stmt = (
+            select(KBChunk)
+            .where(KBChunk.version == version, KBChunk.embedding.is_not(None))
+            .order_by(KBChunk.embedding.cosine_distance(query_vector))
+            .limit(limit)
+        )
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
     async def upsert_document(self, document_id: str, title: str) -> KBDocument:
-        stmt = select(KBDocument).where(KBDocument.id == document_id)
+        stmt = select(KBDocument).where(
+            or_(KBDocument.id == document_id, KBDocument.slug == document_id)
+        )
         result = await self.session.execute(stmt)
         doc = result.scalar_one_or_none()
         if not doc:
-            doc = KBDocument(id=document_id, title=title)
+            doc = KBDocument(slug=document_id, title=title)
             self.session.add(doc)
             await self.session.flush()
         elif doc.title != title:

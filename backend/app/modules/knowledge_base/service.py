@@ -4,6 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.modules.knowledge_base import ingestion, retriever
+from app.modules.knowledge_base.models import KBDocument
 from app.modules.knowledge_base.repository import KnowledgeBaseRepository
 from app.modules.knowledge_base.schemas import (
     DocumentUploadResponse,
@@ -18,20 +19,24 @@ class KnowledgeBaseService:
     def __init__(self, repo: KnowledgeBaseRepository) -> None:
         self.repo = repo
 
+    @staticmethod
+    def to_dto(doc: KBDocument, active_version: str) -> KnowledgeDocDTO:
+        active_chunks = [c for c in (doc.chunks or []) if c.version == active_version]
+        preview_text = active_chunks[0].content if active_chunks else ""
+        return KnowledgeDocDTO(
+            id=doc.id,
+            slug=doc.slug,
+            title=doc.title,
+            version=active_version,
+            preview=preview_text[:140] + "..." if len(preview_text) > 140 else preview_text,
+            created_at=doc.created_at,
+            updated_at=doc.updated_at,
+        )
+
     async def list_documents(self) -> List[KnowledgeDocDTO]:
         active_version = await self.repo.get_active_version()
-        chunks = await self.repo.list_active_chunks(version=active_version)
-
-        seen_docs: dict[str, KnowledgeDocDTO] = {}
-        for c in chunks:
-            if c.document_id not in seen_docs:
-                seen_docs[c.document_id] = KnowledgeDocDTO(
-                    id=c.document_id,
-                    title=c.title,
-                    version=c.version,
-                    preview=c.content[:140] + "..." if len(c.content) > 140 else c.content,
-                )
-        return list(seen_docs.values())
+        docs = await self.repo.list_documents(version=active_version)
+        return [self.to_dto(d, active_version) for d in docs]
 
     async def upload_document(
         self,

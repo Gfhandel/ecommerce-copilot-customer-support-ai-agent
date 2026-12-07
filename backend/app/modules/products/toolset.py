@@ -16,7 +16,7 @@ async def lookup_product(ctx: RunContext[ERPDeps], product_id: str) -> dict:
     try:
         async with get_session() as session:
             svc = ProductService(ProductRepository(session))
-            dto = await svc.get_product_by_id(product_id=product_id.strip().upper())
+            dto = await svc.get_product_by_id(product_id=product_id.strip())
             return dto.model_dump()
     except Exception as exc:
         raise ToolFailed(f"Could not retrieve product '{product_id}': {str(exc)}")

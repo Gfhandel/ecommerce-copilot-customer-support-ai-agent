@@ -4,15 +4,13 @@ from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
+from app.core.exceptions import RBACPermissionDenied, ResourceNotFound
 from app.modules.support.classifier import classify_ticket_with_agent
-from app.modules.support.models import (
-    SupportTicket,
-    TicketCategory,
-    TicketStatus,
-    TicketUrgency,
-)
+from app.modules.support.enums import TicketCategory, TicketStatus, TicketUrgency
+from app.modules.support.models import SupportTicket
 from app.modules.support.repository import SupportTicketRepository
 from app.modules.support.schemas import EscalationResult, SupportTicketDTO
+
 
 class SupportService:
     """Domain service for customer support tickets and human escalations."""
@@ -24,6 +22,7 @@ class SupportService:
     def to_dto(rec: SupportTicket) -> SupportTicketDTO:
         return SupportTicketDTO(
             id=rec.id,
+            ticket_number=rec.ticket_number,
             customer_id=rec.customer_id,
             subject=rec.subject,
             category=TicketCategory(rec.category),
@@ -31,6 +30,7 @@ class SupportService:
             urgency=TicketUrgency(rec.urgency),
             status=TicketStatus(rec.status),
             created_at=rec.created_at,
+            updated_at=rec.updated_at,
             assigned_to=rec.assigned_to,
         )
 
@@ -54,10 +54,10 @@ class SupportService:
         resolved_manager_id = await self.repo.get_manager_id(preferred_user_id=assigned_to)
 
         existing_count = await self.repo.count_all()
-        ticket_id = f"TK-{100 + existing_count + 1}"
+        ticket_number = f"TK-{100 + existing_count + 1}"
 
         rec = SupportTicket(
-            id=ticket_id,
+            ticket_number=ticket_number,
             customer_id=customer_id,
             subject=subject,
             category=resolved_category,
@@ -81,24 +81,44 @@ class SupportService:
         customer_id: str,
         reason: str,
         urgency: TicketUrgency = TicketUrgency.HIGH,
+        ticket_id: Optional[str] = None,
     ) -> EscalationResult:
-        ticket = await self.create_ticket(
-            customer_id=customer_id,
-            subject=f"[ESCALATED] Customer Support Handoff: {reason[:40]}",
-            category=TicketCategory.HUMAN_ESCALATION,
-            description=reason,
-            urgency=urgency,
-            status=TicketStatus.ESCALATED,
-        )
+        if ticket_id:
+            cleaned = ticket_id.strip()
+            existing = await self.repo.get_by_id_or_number(cleaned)
+            if not existing:
+                raise ResourceNotFound(f"Support ticket '{cleaned}' not found.")
+            if existing.customer_id != customer_id:
+                raise RBACPermissionDenied("Access denied: you can only escalate your own support ticket.")
+
+            existing.status = TicketStatus.ESCALATED
+            existing.urgency = urgency
+            existing.category = TicketCategory.HUMAN_ESCALATION
+            if not existing.assigned_to:
+                existing.assigned_to = await self.repo.get_manager_id()
+            existing.description = f"{existing.description}\n\n[Escalation]: {reason}"
+            updated = await self.repo.update(existing)
+            ticket = self.to_dto(updated)
+        else:
+            ticket = await self.create_ticket(
+                customer_id=customer_id,
+                subject=f"[ESCALATED] Customer Support Handoff: {reason[:40]}",
+                category=TicketCategory.HUMAN_ESCALATION,
+                description=reason,
+                urgency=urgency,
+                status=TicketStatus.ESCALATED,
+            )
+
         queue_pos = random.randint(1, 4)
         est_minutes = 15 if urgency in (TicketUrgency.HIGH, TicketUrgency.CRITICAL) else 30
 
         return EscalationResult(
             ticket_id=ticket.id,
+            ticket_number=ticket.ticket_number,
             status=TicketStatus.ESCALATED,
             queue_position=queue_pos,
             estimated_response_minutes=est_minutes,
-            message=f"Conversation escalated to a human specialist. Ticket {ticket.id} created.",
+            message=f"Conversation escalated to a human specialist. Ticket {ticket.ticket_number} is now ESCALATED.",
         )
 
 

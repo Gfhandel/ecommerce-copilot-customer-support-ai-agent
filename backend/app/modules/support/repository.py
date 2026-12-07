@@ -1,5 +1,5 @@
 from typing import List, Optional
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import UserRole
@@ -18,6 +18,16 @@ class SupportTicketRepository:
         result = await self.session.execute(stmt)
         return result.scalar() or 0
 
+    async def get_by_id_or_number(self, identifier: str) -> Optional[SupportTicket]:
+        stmt = select(SupportTicket).where(
+            or_(
+                SupportTicket.id == identifier,
+                SupportTicket.ticket_number == identifier,
+            )
+        )
+        result = await self.session.execute(stmt)
+        return result.scalar_one_or_none()
+
     async def get_manager_id(
         self,
         preferred_user_id: Optional[str] = None,
@@ -31,6 +41,11 @@ class SupportTicketRepository:
 
     async def create(self, ticket: SupportTicket) -> SupportTicket:
         self.session.add(ticket)
+        await self.session.commit()
+        await self.session.refresh(ticket)
+        return ticket
+
+    async def update(self, ticket: SupportTicket) -> SupportTicket:
         await self.session.commit()
         await self.session.refresh(ticket)
         return ticket

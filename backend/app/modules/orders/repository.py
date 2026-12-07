@@ -1,5 +1,5 @@
 from typing import List, Optional
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -15,7 +15,7 @@ class OrderRepository:
     async def get_by_id(self, order_id: str) -> Optional[Order]:
         stmt = (
             select(Order)
-            .where(Order.id == order_id)
+            .where(or_(Order.id == order_id, Order.order_number == order_id))
             .options(
                 selectinload(Order.items).selectinload(OrderItem.product),
                 selectinload(Order.refunds),

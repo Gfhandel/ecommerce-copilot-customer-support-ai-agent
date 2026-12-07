@@ -66,9 +66,12 @@ class AuthService:
         }
 
     async def signup(self, payload: UserCreateRequest) -> UserDTO:
-        existing = await self.repo.get_user_by_email(payload.email)
-        if existing is not None:
+        existing_email = await self.repo.get_user_by_email(payload.email.lower().strip())
+        if existing_email is not None:
             raise UserAlreadyExistsError()
+        existing_username = await self.repo.get_user_by_username(payload.username.strip())
+        if existing_username is not None:
+            raise UserAlreadyExistsError("User with this username already exists")
 
         new_user = User(
             username=payload.username.strip(),
@@ -97,7 +100,7 @@ class AuthService:
         user_email = token_data.get("email")
 
         if not user_email:
-            raise InvalidTokenError("Verification token is missing email claim.")
+            raise InvalidTokenError("Invalid verification token") # Verification token is missing email claim.
 
         user = await self.repo.get_user_by_email(user_email)
         if not user:
@@ -140,7 +143,7 @@ class AuthService:
         user_claims = token_details.get("user") or {}
         user_email = user_claims.get("email")
         if not user_email:
-            raise InvalidTokenError("Refresh token is missing user identity.")
+            raise InvalidTokenError("Invalid refresh token") # Refresh token is missing user identity.
 
         user = await self.repo.get_user_by_email(user_email)
         if not user:
@@ -184,7 +187,7 @@ class AuthService:
         token_data = decode_url_safe_token(token)
         user_email = token_data.get("email")
         if not user_email:
-            raise InvalidTokenError("Password reset token is missing email claim.")
+            raise InvalidTokenError("Invalid password reset token") # missing email claims
 
         user = await self.repo.get_user_by_email(user_email)
         if not user:

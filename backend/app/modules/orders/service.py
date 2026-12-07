@@ -31,10 +31,10 @@ class OrderService:
             for item in (record.items or [])
         ]
         refund_dtos = [RefundService.to_dto(ref) for ref in (record.refunds or [])]
-        total_refunded = round(sum(r.amount for r in refund_dtos), 2)
 
         return OrderDTO(
             id=record.id,
+            order_number=record.order_number,
             customer_id=record.customer_id,
             carrier=OrderCarrier(record.carrier),
             tracking_number=record.tracking_number,
@@ -43,7 +43,6 @@ class OrderService:
             refunds=refund_dtos,
             total_amount=record.total_amount,
             currency=Currency(record.currency),
-            refunded_amount=total_refunded,
             estimated_delivery=record.estimated_delivery,
             created_at=record.created_at,
         )
@@ -68,6 +67,7 @@ class OrderService:
         
         return OrderTrackingDTO(
             order_id=order.id,
+            order_number=order.order_number,
             carrier=order.carrier,
             tracking_number=order.tracking_number,
             status=order.status,

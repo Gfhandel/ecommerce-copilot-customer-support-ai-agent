@@ -39,11 +39,11 @@ class TokenBearer(HTTPBearer):
 
         jti = token_data.get("jti")
         if not jti:
-            raise InvalidTokenError("Token is missing jti claim.")
+            raise InvalidTokenError("Invalid token.") # Token is missing jti claim
 
         blocklist = TokenBlocklist()
         if await blocklist.contains(jti):
-            raise InvalidTokenError("Token has been revoked.")
+            raise InvalidTokenError("Invalid token.") # Token has been revoked
 
         self.verify_token_data(token_data)
         return token_data
@@ -71,12 +71,12 @@ async def get_current_user(
     """Resolve the authenticated User ORM record from the verified JWT access token."""
     user_email = (token_details.get("user") or {}).get("email")
     if not user_email:
-        raise InvalidTokenError("Access token is missing user email.")
+        raise InvalidTokenError("Invalid token") # Access token is missing user email.
 
     repo = AuthRepository(session)
     user = await repo.get_user_by_email(user_email)
     if not user:
-        raise InvalidTokenError("User associated with token no longer exists.")
+        raise InvalidTokenError("Invalid token") # User associated with token no longer exists.
 
     return user
 

@@ -1,38 +1,17 @@
 from datetime import datetime, timezone
-from enum import Enum
 from typing import Optional
+from uuid6 import uuid7
 from sqlalchemy import DateTime, Enum as SAEnum, ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column
 from app.core.database import Base
-
-
-class TicketUrgency(str, Enum):
-    LOW = "LOW"
-    MEDIUM = "MEDIUM"
-    HIGH = "HIGH"
-    CRITICAL = "CRITICAL"
-
-
-class TicketStatus(str, Enum):
-    OPEN = "OPEN"
-    IN_PROGRESS = "IN_PROGRESS"
-    ESCALATED = "ESCALATED"
-    RESOLVED = "RESOLVED"
-
-
-class TicketCategory(str, Enum):
-    GENERAL_SUPPORT = "GENERAL_SUPPORT"
-    REFUNDS = "REFUNDS"
-    HARDWARE = "HARDWARE"
-    SHIPPING = "SHIPPING"
-    ACCOUNT = "ACCOUNT"
-    HUMAN_ESCALATION = "HUMAN_ESCALATION"
+from app.modules.support.enums import TicketCategory, TicketStatus, TicketUrgency
 
 
 class SupportTicket(Base):
     __tablename__ = "support_tickets"
 
-    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid7()))
+    ticket_number: Mapped[str] = mapped_column(String(32), unique=True, nullable=False, index=True)
     customer_id: Mapped[str] = mapped_column(
         String(36),
         ForeignKey("users.id", ondelete="RESTRICT"),
@@ -65,4 +44,10 @@ class SupportTicket(Base):
         DateTime(timezone=True),
         nullable=False,
         default=lambda: datetime.now(timezone.utc),
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
     )

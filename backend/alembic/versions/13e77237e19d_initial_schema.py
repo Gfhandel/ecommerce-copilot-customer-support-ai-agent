@@ -36,31 +36,36 @@ def upgrade() -> None:
         sa.Column('updated_at', sa.DateTime(timezone=True), nullable=False),
         sa.PrimaryKeyConstraint('id'),
         sa.UniqueConstraint('email'),
+        sa.UniqueConstraint('username'),
     )
     op.create_index(op.f('ix_users_email'), 'users', ['email'], unique=True)
+    op.create_index(op.f('ix_users_username'), 'users', ['username'], unique=True)
 
     # Products
     op.create_table(
         'products',
-        sa.Column('id', sa.String(length=32), nullable=False),
+        sa.Column('id', sa.String(length=36), nullable=False),
         sa.Column('sku', sa.String(length=64), nullable=False),
         sa.Column('slug', sa.String(length=128), nullable=False),
         sa.Column('name', sa.String(length=255), nullable=False),
         sa.Column('description', sa.Text(), nullable=False),
         sa.Column('price', sa.Float(), nullable=False),
-        sa.Column('currency', sa.String(length=8), nullable=False),
+        sa.Column('currency', sa.String(length=8), server_default='USD', nullable=False),
         sa.Column('stock_quantity', sa.Integer(), server_default='0', nullable=False),
         sa.Column('created_at', sa.DateTime(timezone=True), nullable=False),
+        sa.Column('updated_at', sa.DateTime(timezone=True), nullable=False),
         sa.PrimaryKeyConstraint('id'),
-        sa.UniqueConstraint('slug', name='uq_products_slug'),
+        sa.UniqueConstraint('sku'),
+        sa.UniqueConstraint('slug'),
     )
-    op.create_index(op.f('ix_products_sku'), 'products', ['sku'], unique=False)
+    op.create_index(op.f('ix_products_sku'), 'products', ['sku'], unique=True)
     op.create_index(op.f('ix_products_slug'), 'products', ['slug'], unique=True)
 
     # Orders (E-Commerce purchases & tracking)
     op.create_table(
         'orders',
-        sa.Column('id', sa.String(length=32), nullable=False),
+        sa.Column('id', sa.String(length=36), nullable=False),
+        sa.Column('order_number', sa.String(length=32), nullable=False),
         sa.Column('customer_id', sa.String(length=36), nullable=False),
         sa.Column('carrier', sa.String(length=32), nullable=False),
         sa.Column('tracking_number', sa.String(length=64), nullable=False),
@@ -70,15 +75,19 @@ def upgrade() -> None:
         sa.Column('estimated_delivery', sa.Date(), nullable=False),
         sa.Column('created_at', sa.DateTime(timezone=True), nullable=False),
         sa.ForeignKeyConstraint(['customer_id'], ['users.id'], ondelete='RESTRICT'),
-        sa.PrimaryKeyConstraint('id')
+        sa.PrimaryKeyConstraint('id'),
+        sa.UniqueConstraint('order_number'),
+        sa.UniqueConstraint('tracking_number'),
     )
     op.create_index(op.f('ix_orders_customer_id'), 'orders', ['customer_id'], unique=False)
+    op.create_index(op.f('ix_orders_order_number'), 'orders', ['order_number'], unique=True)
+    op.create_index(op.f('ix_orders_tracking_number'), 'orders', ['tracking_number'], unique=True)
 
     op.create_table(
         'order_items',
         sa.Column('id', sa.String(length=36), nullable=False),
-        sa.Column('order_id', sa.String(length=32), nullable=False),
-        sa.Column('product_id', sa.String(length=32), nullable=False),
+        sa.Column('order_id', sa.String(length=36), nullable=False),
+        sa.Column('product_id', sa.String(length=36), nullable=False),
         sa.Column('quantity', sa.Integer(), server_default='1', nullable=False),
         sa.Column('unit_price', sa.Float(), nullable=False),
         sa.ForeignKeyConstraint(['order_id'], ['orders.id'], ondelete='CASCADE'),
@@ -91,8 +100,7 @@ def upgrade() -> None:
     op.create_table(
         'refunds',
         sa.Column('id', sa.String(length=36), nullable=False),
-        sa.Column('order_id', sa.String(length=32), nullable=False),
-        sa.Column('amount', sa.Float(), nullable=False),
+        sa.Column('order_id', sa.String(length=36), nullable=False),
         sa.Column('reason', sa.String(length=255), nullable=False),
         sa.Column('status', sa.String(length=32), server_default='PROCESSED', nullable=False),
         sa.Column('approved_by', sa.String(length=36), nullable=True),
@@ -111,7 +119,8 @@ def upgrade() -> None:
     # Support Tickets
     op.create_table(
         'support_tickets',
-        sa.Column('id', sa.String(length=32), nullable=False),
+        sa.Column('id', sa.String(length=36), nullable=False),
+        sa.Column('ticket_number', sa.String(length=32), nullable=False),
         sa.Column('customer_id', sa.String(length=36), nullable=False),
         sa.Column('subject', sa.String(length=255), nullable=False),
         sa.Column('category', sa.String(length=64), server_default='GENERAL_SUPPORT', nullable=False),
@@ -120,11 +129,14 @@ def upgrade() -> None:
         sa.Column('status', sa.String(length=32), server_default='OPEN', nullable=False),
         sa.Column('assigned_to', sa.String(length=36), nullable=True),
         sa.Column('created_at', sa.DateTime(timezone=True), nullable=False),
+        sa.Column('updated_at', sa.DateTime(timezone=True), nullable=False),
         sa.ForeignKeyConstraint(['assigned_to'], ['users.id'], ondelete='SET NULL'),
         sa.ForeignKeyConstraint(['customer_id'], ['users.id'], ondelete='RESTRICT'),
-        sa.PrimaryKeyConstraint('id')
+        sa.PrimaryKeyConstraint('id'),
+        sa.UniqueConstraint('ticket_number'),
     )
     op.create_index(op.f('ix_support_tickets_customer_id'), 'support_tickets', ['customer_id'], unique=False)
+    op.create_index(op.f('ix_support_tickets_ticket_number'), 'support_tickets', ['ticket_number'], unique=True)
 
     # Knowledge Base Documents, Chunks & Active Versions
     op.create_table(
@@ -136,16 +148,20 @@ def upgrade() -> None:
 
     op.create_table(
         'kb_documents',
-        sa.Column('id', sa.String(length=64), nullable=False),
+        sa.Column('id', sa.String(length=36), nullable=False),
+        sa.Column('slug', sa.String(length=128), nullable=False),
         sa.Column('title', sa.String(length=255), nullable=False),
         sa.Column('created_at', sa.DateTime(timezone=True), nullable=False),
-        sa.PrimaryKeyConstraint('id')
+        sa.Column('updated_at', sa.DateTime(timezone=True), nullable=False),
+        sa.PrimaryKeyConstraint('id'),
+        sa.UniqueConstraint('slug'),
     )
+    op.create_index(op.f('ix_kb_documents_slug'), 'kb_documents', ['slug'], unique=True)
 
     op.create_table(
         'kb_chunks',
-        sa.Column('id', sa.String(length=64), nullable=False),
-        sa.Column('document_id', sa.String(length=64), nullable=False),
+        sa.Column('id', sa.String(length=36), nullable=False),
+        sa.Column('document_id', sa.String(length=36), nullable=False),
         sa.Column('title', sa.String(length=255), nullable=False),
         sa.Column('content', sa.Text(), nullable=False),
         sa.Column('version', sa.String(length=32), nullable=False),
@@ -158,6 +174,10 @@ def upgrade() -> None:
     op.create_index(op.f('ix_kb_chunks_chunk_hash'), 'kb_chunks', ['chunk_hash'], unique=False)
     op.create_index(op.f('ix_kb_chunks_document_id'), 'kb_chunks', ['document_id'], unique=False)
     op.create_index(op.f('ix_kb_chunks_version'), 'kb_chunks', ['version'], unique=False)
+    op.execute(
+        "CREATE INDEX IF NOT EXISTS ix_kb_chunks_embedding_hnsw "
+        "ON kb_chunks USING hnsw (embedding vector_cosine_ops)"
+    )
 
     # Threads & Messages
     op.create_table(
@@ -174,7 +194,7 @@ def upgrade() -> None:
 
     op.create_table(
         'chat_messages',
-        sa.Column('id', sa.String(length=64), nullable=False),
+        sa.Column('id', sa.String(length=36), nullable=False),
         sa.Column('thread_id', sa.String(length=64), nullable=False),
         sa.Column('user_id', sa.String(length=36), nullable=True),
         sa.Column('role', sa.String(length=32), server_default='USER', nullable=False),

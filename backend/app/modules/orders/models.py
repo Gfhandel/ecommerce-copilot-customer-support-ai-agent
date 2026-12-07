@@ -1,5 +1,5 @@
 from datetime import date, datetime, timezone
-import uuid
+from uuid6 import uuid7
 from typing import TYPE_CHECKING, List
 from sqlalchemy import Date, DateTime, Enum as SAEnum, Float, ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -15,7 +15,8 @@ if TYPE_CHECKING:
 class Order(Base):
     __tablename__ = "orders"
 
-    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid7()))
+    order_number: Mapped[str] = mapped_column(String(32), unique=True, nullable=False, index=True)
     customer_id: Mapped[str] = mapped_column(
         String(36),
         ForeignKey("users.id", ondelete="RESTRICT"),
@@ -26,7 +27,8 @@ class Order(Base):
         SAEnum(OrderCarrier, values_callable=lambda e: [m.value for m in e], native_enum=False, length=32),
         nullable=False,
     )
-    tracking_number: Mapped[str] = mapped_column(String(64), nullable=False)
+    # Shipping carrier parcel tracking number (e.g. FedEx/UPS/DHL), distinct from store order_number
+    tracking_number: Mapped[str] = mapped_column(String(64), unique=True, nullable=False, index=True)
     status: Mapped[OrderStatus] = mapped_column(
         SAEnum(OrderStatus, values_callable=lambda e: [m.value for m in e], native_enum=False, length=32),
         default=OrderStatus.PROCESSING,
@@ -59,15 +61,15 @@ class Order(Base):
 class OrderItem(Base):
     __tablename__ = "order_items"
 
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid7()))
     order_id: Mapped[str] = mapped_column(
-        String(32),
+        String(36),
         ForeignKey("orders.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
     product_id: Mapped[str] = mapped_column(
-        String(32),
+        String(36),
         ForeignKey("products.id", ondelete="RESTRICT"),
         nullable=False,
         index=True,

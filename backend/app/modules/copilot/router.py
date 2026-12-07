@@ -1,5 +1,5 @@
 import json
-import uuid
+from uuid6 import uuid7
 from typing import Any, AsyncGenerator, Dict, List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import StreamingResponse
@@ -10,15 +10,13 @@ from app.modules.copilot.guardrails import (
     filter_output_guardrails,
     validate_input_guardrails,
 )
+from app.modules.copilot.enums import SSEEventType
 from app.modules.copilot.schemas import (
     ChatRequest,
     ChatResponseDTO,
-    HITLStatus,
     ResumeRequest,
-    SSEEventType,
-    ToolExecutionStatus,
 )
-from app.modules.threads.models import MessageRole
+from app.modules.threads.enums import HITLStatus, MessageRole, ToolExecutionStatus
 from app.modules.threads.schemas import HITLActionDTO, ToolExecutionBadgeDTO
 from app.modules.threads.service import ThreadService, get_thread_service
 
@@ -29,7 +27,7 @@ def _resolve_thread_id(thread_id: Optional[str]) -> str:
     """Use the provided thread_id or generate a new UUID for a fresh conversation."""
     if thread_id and thread_id.strip():
         return thread_id.strip()
-    return str(uuid.uuid4())
+    return str(uuid7())
 
 
 def _build_tool_badges(raw_tool_calls: List[Dict[str, Any]]) -> List[ToolExecutionBadgeDTO]:

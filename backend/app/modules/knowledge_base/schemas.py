@@ -1,4 +1,4 @@
-from typing import List, Optional
+from datetime import datetime
 from pydantic import BaseModel, Field
 
 
@@ -30,6 +30,9 @@ class DocumentUploadResponse(BaseModel):
 
 class KnowledgeDocDTO(BaseModel):
     id: str
+    slug: str
     title: str
     version: str
     preview: str
+    created_at: datetime
+    updated_at: datetime

@@ -2,7 +2,7 @@ from pydantic import BaseModel
 from pydantic_ai import Agent
 
 from app.core.config import settings
-from app.modules.support.models import TicketCategory, TicketUrgency
+from app.modules.support.enums import TicketCategory, TicketUrgency
 
 
 class TicketClassification(BaseModel):

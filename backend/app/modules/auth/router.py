@@ -38,7 +38,7 @@ async def send_mail(
     """Queue a welcome email via Celery (restricted to verified managers/support agents)."""
     addresses = [str(addr) for addr in payload.addresses]
     send_email.delay(addresses, "Welcome to our store", "<h1>Welcome</h1>")
-    return APIResponse(message="Email queued successfully")
+    return APIResponse(message="Email sent successfully") # email queued
 
 
 @router.post("/signup", status_code=status.HTTP_201_CREATED, response_model=APIResponse[Dict[str, str]])
@@ -116,7 +116,6 @@ async def password_reset_request(
 ) -> APIResponse:
     """Send a timed password-reset link to the user's email via Celery."""
     await service.request_password_reset(str(payload.email))
-    
     return APIResponse(message="Please check your email for instructions to reset your password")
 
 

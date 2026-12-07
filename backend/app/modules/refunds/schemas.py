@@ -9,7 +9,6 @@ from app.modules.refunds.stripe_simulator import StripeRefundStatus
 class RefundDTO(BaseModel):
     id: str
     order_id: str
-    amount: float
     reason: str
     status: RefundStatus
     approved_by: Optional[str] = None

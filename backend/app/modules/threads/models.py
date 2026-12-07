@@ -1,40 +1,16 @@
 from datetime import datetime, timezone
-from enum import Enum
 from typing import List, Optional
+from uuid6 import uuid7
 from sqlalchemy import DateTime, Enum as SAEnum, ForeignKey, JSON, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.core.database import Base
-
-
-class MessageRole(str, Enum):
-    USER = "USER"
-    ASSISTANT = "ASSISTANT"
-    SYSTEM = "SYSTEM"
-
-
-class ToolExecutionStatus(str, Enum):
-    COMPLETED = "COMPLETED"
-    APPROVAL_REQUIRED = "APPROVAL_REQUIRED"
-    CALL_DEFERRED = "CALL_DEFERRED"
-    FAILED = "FAILED"
-
-
-class HITLType(str, Enum):
-    APPROVAL_REQUIRED = "APPROVAL_REQUIRED"
-    CALL_DEFERRED = "CALL_DEFERRED"
-
-
-class HITLStatus(str, Enum):
-    PENDING = "PENDING"
-    APPROVED = "APPROVED"
-    DENIED = "DENIED"
-    COMPLETED = "COMPLETED"
+from app.modules.threads.enums import MessageRole
 
 
 class ChatMessage(Base):
     __tablename__ = "chat_messages"
 
-    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid7()))
     thread_id: Mapped[str] = mapped_column(
         String(64),
         ForeignKey("thread_metadata.thread_id", ondelete="CASCADE"),
@@ -67,7 +43,7 @@ class ChatMessage(Base):
 class ThreadMetadata(Base):
     __tablename__ = "thread_metadata"
 
-    thread_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    thread_id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: str(uuid7()))
     user_id: Mapped[str] = mapped_column(
         String(36),
         ForeignKey("users.id", ondelete="RESTRICT"),
