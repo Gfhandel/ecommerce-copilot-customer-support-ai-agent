@@ -34,6 +34,9 @@ export function ChatThread({
     messages,
     setMessages,
     hasMore,
+    isLoadingInitial,
+    loadError,
+    retryInitial,
     isLoadingOlder,
     containerRef,
     topSentinelRef,
@@ -197,8 +200,32 @@ export function ChatThread({
           )}
         </div>
 
+        {/* Initial Loading State */}
+        {isLoadingInitial && messages.length === 0 && (
+          <div className="h-full flex flex-col items-center justify-center text-center p-8 space-y-3 text-muted-foreground">
+            <Loader2 className="w-6 h-6 animate-spin text-primary" />
+            <p className="text-xs">Loading conversation history...</p>
+          </div>
+        )}
+
+        {/* Initial Load Error State */}
+        {!isLoadingInitial && loadError && messages.length === 0 && !isStreaming && (
+          <div className="h-full flex flex-col items-center justify-center text-center p-8 space-y-3">
+            <div className="p-3 rounded-xl bg-destructive/10 border border-destructive/30 text-destructive text-xs max-w-sm space-y-2">
+              <div className="flex items-center justify-center gap-2 font-semibold">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>Could not load messages</span>
+              </div>
+              <p className="text-[11px]">{loadError}</p>
+              <Button variant="outline" size="sm" onClick={retryInitial} className="text-xs h-7">
+                Retry
+              </Button>
+            </div>
+          </div>
+        )}
+
         {/* Welcome Empty State */}
-        {messages.length === 0 && !isStreaming && (
+        {!isLoadingInitial && !loadError && messages.length === 0 && !isStreaming && (
           <div className="h-full flex flex-col items-center justify-center text-center p-8 space-y-3">
             <div className="p-3 rounded-2xl bg-primary/10 text-primary border border-primary/20">
               <Bot className="w-8 h-8" />

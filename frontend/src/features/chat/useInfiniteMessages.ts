@@ -6,6 +6,8 @@ export function useInfiniteMessages(threadId: string) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(false);
+  const [isLoadingInitial, setIsLoadingInitial] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [isLoadingOlder, setIsLoadingOlder] = useState(false);
 
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -13,6 +15,8 @@ export function useInfiniteMessages(threadId: string) {
 
   // Initial load
   const loadInitial = useCallback(async () => {
+    setIsLoadingInitial(true);
+    setLoadError(null);
     try {
       const data = await fetchMessages(threadId, null, 30);
       setMessages(data.items);
@@ -25,8 +29,11 @@ export function useInfiniteMessages(threadId: string) {
           containerRef.current.scrollTop = containerRef.current.scrollHeight;
         }
       }, 50);
-    } catch (e) {
+    } catch (e: any) {
       console.error("Failed to load initial messages:", e);
+      setLoadError(e?.message || "Failed to load conversation messages.");
+    } finally {
+      setIsLoadingInitial(false);
     }
   }, [threadId]);
 
@@ -85,6 +92,9 @@ export function useInfiniteMessages(threadId: string) {
     messages,
     setMessages,
     hasMore,
+    isLoadingInitial,
+    loadError,
+    retryInitial: loadInitial,
     isLoadingOlder,
     containerRef,
     topSentinelRef,

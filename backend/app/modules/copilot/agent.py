@@ -1,4 +1,3 @@
-import math
 from typing import Any, Dict, List, Optional, Sequence, Union
 from pydantic_ai import Agent, DeferredToolRequests, UsageLimits
 from pydantic_ai.messages import ModelMessage, ToolCallPart, ToolReturnPart
@@ -26,19 +25,9 @@ from app.modules.copilot.system_prompt import SYSTEM_PROMPT
 
 def create_agent() -> Agent[ERPDeps, Union[str, DeferredToolRequests]]:
     """Build the Pydantic AI agent with all e-commerce domain toolsets attached."""
-    # Fail fast at startup if no LLM API key is configured
-    if settings.has_gemini:
-        model = settings.PRIMARY_MODEL
-    elif settings.has_groq:
-        model = settings.FALLBACK_MODEL
-    else:
-        raise RuntimeError(
-            "No LLM API key configured. Set GEMINI_API_KEY or GROQ_API_KEY in the environment."
-        )
-
     # Allow both normal text replies (str) and paused HITL gates (DeferredToolRequests)
     return Agent(
-        model,
+        settings.active_model,
         deps_type=ERPDeps,
         output_type=[str, DeferredToolRequests],
         system_prompt=SYSTEM_PROMPT,
@@ -51,23 +40,7 @@ def create_agent() -> Agent[ERPDeps, Union[str, DeferredToolRequests]]:
         ],
     )
 
-
 erp_copilot_agent = create_agent()
-
-
-def _validate_positive_amount(raw_amount: Any, field_name: str = "amount") -> float:
-    """Ensure a monetary amount is a finite number greater than zero."""
-    if isinstance(raw_amount, bool):
-        raise ValueError(f"Invalid '{field_name}': boolean values are not valid amounts.")
-    try:
-        amount = float(raw_amount)
-    except (TypeError, ValueError) as exc:
-        raise ValueError(f"Invalid '{field_name}': '{raw_amount}' is not a valid number.") from exc
-
-    if not math.isfinite(amount) or amount <= 0:
-        raise ValueError(f"Invalid '{field_name}': {amount} must be greater than zero.")
-    return amount
-
 
 def _extract_tool_calls(messages: Sequence[ModelMessage]) -> List[Dict[str, Any]]:
     """Build UI tool-badge records by pairing each tool call with its return output."""

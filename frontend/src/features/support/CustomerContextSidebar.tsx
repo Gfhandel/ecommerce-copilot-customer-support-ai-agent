@@ -6,6 +6,7 @@ import {
   Ticket,
   UploadCloud,
   Loader2,
+  AlertCircle,
 } from "lucide-react";
 import { AuthUser, TicketStatus, UserRole } from "@/lib/types";
 import { fetchOrders, fetchTickets } from "@/lib/api";
@@ -27,12 +28,24 @@ export function CustomerContextSidebar({
   const isManager = currentUser.role === UserRole.MANAGER;
   const fullName = `${currentUser.first_name} ${currentUser.last_name}`.trim() || currentUser.username;
 
-  const { data: orders = [], isLoading: isLoadingOrders } = useQuery({
+  const {
+    data: orders = [],
+    isLoading: isLoadingOrders,
+    isError: isOrdersError,
+    error: ordersError,
+    refetch: refetchOrders,
+  } = useQuery({
     queryKey: ["orders", currentUser.id],
     queryFn: () => fetchOrders(),
   });
 
-  const { data: tickets = [], isLoading: isLoadingTickets } = useQuery({
+  const {
+    data: tickets = [],
+    isLoading: isLoadingTickets,
+    isError: isTicketsError,
+    error: ticketsError,
+    refetch: refetchTickets,
+  } = useQuery({
     queryKey: ["tickets", currentUser.id],
     queryFn: () => fetchTickets(),
   });
@@ -96,7 +109,26 @@ export function CustomerContextSidebar({
             </span>
             {isLoadingOrders && <Loader2 className="w-3 h-3 animate-spin text-muted-foreground" />}
           </div>
-          {orders.length === 0 && !isLoadingOrders ? (
+          {isLoadingOrders ? (
+            <div className="flex items-center gap-2 py-2 text-[11px] text-muted-foreground">
+              <Loader2 className="w-3.5 h-3.5 animate-spin text-primary" />
+              <span>Loading orders...</span>
+            </div>
+          ) : isOrdersError ? (
+            <div className="rounded-lg bg-destructive/10 border border-destructive/30 p-2.5 text-[11px] text-destructive space-y-1.5">
+              <div className="flex items-center gap-1.5 font-medium">
+                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                <span>{(ordersError as Error)?.message || "Failed to load orders."}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => refetchOrders()}
+                className="underline font-medium hover:opacity-80"
+              >
+                Retry
+              </button>
+            </div>
+          ) : orders.length === 0 ? (
             <p className="text-[11px] text-muted-foreground italic">No orders found for your account.</p>
           ) : (
             <div className="space-y-2">
@@ -141,7 +173,26 @@ export function CustomerContextSidebar({
             </span>
             {isLoadingTickets && <Loader2 className="w-3 h-3 animate-spin text-muted-foreground" />}
           </div>
-          {tickets.length === 0 && !isLoadingTickets ? (
+          {isLoadingTickets ? (
+            <div className="flex items-center gap-2 py-2 text-[11px] text-muted-foreground">
+              <Loader2 className="w-3.5 h-3.5 animate-spin text-primary" />
+              <span>Loading tickets...</span>
+            </div>
+          ) : isTicketsError ? (
+            <div className="rounded-lg bg-destructive/10 border border-destructive/30 p-2.5 text-[11px] text-destructive space-y-1.5">
+              <div className="flex items-center gap-1.5 font-medium">
+                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                <span>{(ticketsError as Error)?.message || "Failed to load tickets."}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => refetchTickets()}
+                className="underline font-medium hover:opacity-80"
+              >
+                Retry
+              </button>
+            </div>
+          ) : tickets.length === 0 ? (
             <p className="text-[11px] text-muted-foreground italic">No open tickets.</p>
           ) : (
             <div className="space-y-2">

@@ -81,5 +81,16 @@ class Settings(BaseSettings):
     def is_dry_run(self) -> bool:
         return not self.has_gemini and not self.has_groq
 
+    @property
+    def active_model(self) -> str:
+        """Return the configured primary or fallback LLM model identifier."""
+        if self.has_gemini:
+            return self.PRIMARY_MODEL
+        if self.has_groq:
+            return self.FALLBACK_MODEL
+        raise RuntimeError(
+            "No LLM API key configured. Set GEMINI_API_KEY or GROQ_API_KEY in the environment."
+        )
+
 
 settings = Settings()
