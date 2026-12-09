@@ -48,8 +48,14 @@ packages = ["app"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
-testpaths = ["tests"]
+asyncio_default_fixture_loop_scope = "function"
+addopts = ["--import-mode=importlib"]
+testpaths = ["app/modules", "tests"]
+python_files = ["test.py", "test_*.py"]
 pythonpath = ["."]
+markers = [
+    "llm_judge: Live LLM-as-a-judge evaluations (enable with RUN_LLM_EVALS=1)",
+]
 
 [tool.ruff]
 line-length = 100

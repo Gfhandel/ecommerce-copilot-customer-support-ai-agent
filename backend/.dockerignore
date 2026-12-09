@@ -8,3 +8,7 @@ __pycache__
 *.db
 .env
 tests
+**/test.py
+**/eval.py
+**/eval_judge.py
+**/conftest.py
