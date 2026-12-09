@@ -168,6 +168,11 @@ class ThreadService:
             total_count=total_count,
         )
 
+    async def get_recent_messages(self, thread_id: str, limit: int = 16) -> List[MessageDTO]:
+        """Return the latest N messages in chronological order for LLM conversation memory."""
+        recent = await self.repo.list_recent_messages(thread_id=thread_id, limit=limit)
+        return [self.to_dto(m) for m in recent]
+
     async def list_threads_for_user(
         self,
         user_id: Optional[str] = None,

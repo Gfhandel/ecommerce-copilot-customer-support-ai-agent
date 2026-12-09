@@ -93,6 +93,8 @@ async def chat_stream(
         is_manager=deps.is_manager,
     )
 
+    history = await thread_service.get_recent_messages(thread_id=thread_id, limit=16)
+
     await thread_service.add_message(
         thread_id=thread_id,
         user_id=deps.user_id,
@@ -107,6 +109,7 @@ async def chat_stream(
             result = await agent.execute_agent_turn(
                 prompt=payload.message,
                 deps=deps,
+                message_history=history,
             )
         except Exception as exc:
             logger.exception("Copilot stream turn failed")
@@ -167,6 +170,8 @@ async def chat_sync(
         is_manager=deps.is_manager,
     )
 
+    history = await thread_service.get_recent_messages(thread_id=thread_id, limit=16)
+
     await thread_service.add_message(
         thread_id=thread_id,
         user_id=deps.user_id,
@@ -178,6 +183,7 @@ async def chat_sync(
         result = await agent.execute_agent_turn(
             prompt=payload.message,
             deps=deps,
+            message_history=history,
         )
     except (ModelUnavailableError, ModelHTTPError, ModelAPIError) as exc:
         logger.warning("Copilot sync turn unavailable: %s", exc)

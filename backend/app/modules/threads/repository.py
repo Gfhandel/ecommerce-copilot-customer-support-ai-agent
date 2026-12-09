@@ -40,6 +40,17 @@ class ThreadRepository:
         result = await self.session.execute(stmt)
         return list(result.scalars().all())
 
+    async def list_recent_messages(self, thread_id: str, limit: int = 16) -> List[ChatMessage]:
+        """Fetch the most recent N messages in chronological order."""
+        stmt = (
+            select(ChatMessage)
+            .where(ChatMessage.thread_id == thread_id)
+            .order_by(ChatMessage.created_at.desc(), ChatMessage.id.desc())
+            .limit(limit)
+        )
+        result = await self.session.execute(stmt)
+        return list(reversed(list(result.scalars().all())))
+
     async def list_threads(
         self,
         user_id: Optional[str] = None,

@@ -1,6 +1,14 @@
 from typing import Any, Dict, List, Optional, Sequence, Union
 from pydantic_ai import Agent, DeferredToolRequests, UsageLimits
-from pydantic_ai.messages import ModelMessage, ToolCallPart, ToolReturnPart
+from pydantic_ai.messages import (
+    ModelMessage,
+    ModelRequest,
+    ModelResponse,
+    TextPart,
+    ToolCallPart,
+    ToolReturnPart,
+    UserPromptPart,
+)
 
 from app.core.config import settings
 from app.core.database import get_session
@@ -10,7 +18,8 @@ from app.modules.copilot.schemas import (
     ApprovalDecision,
     FormSubmission,
 )
-from app.modules.threads.enums import HITLStatus, HITLType, ToolExecutionStatus
+from app.modules.threads.enums import HITLStatus, HITLType, MessageRole, ToolExecutionStatus
+from app.modules.threads.schemas import MessageDTO
 from app.modules.knowledge_base.toolset import kb_toolset
 from app.modules.orders.repository import OrderRepository
 from app.modules.orders.service import OrderService
@@ -197,11 +206,28 @@ async def _handle_deferred_form(
     }
 
 
+def _build_message_history(history: Optional[Sequence[MessageDTO]]) -> List[ModelMessage]:
+    """Convert persisted thread messages into Pydantic AI ModelMessage history."""
+    if not history:
+        return []
+        
+    model_messages: List[ModelMessage] = []
+    for msg in history:
+        if not msg.content:
+            continue
+        if msg.role == MessageRole.USER:
+            model_messages.append(ModelRequest(parts=[UserPromptPart(content=msg.content)]))
+        elif msg.role == MessageRole.ASSISTANT:
+            model_messages.append(ModelResponse(parts=[TextPart(content=msg.content)]))
+    return model_messages
+
+
 async def execute_agent_turn(
     prompt: str,
     deps: ERPDeps,
     pre_approved_action: Optional[ApprovalDecision] = None,
     form_data: Optional[FormSubmission] = None,
+    message_history: Optional[Sequence[MessageDTO]] = None,
 ) -> Dict[str, Any]:
     """Run one copilot turn: either resume a paused HITL step or ask the AI agent."""
     if pre_approved_action is not None:
@@ -212,6 +238,7 @@ async def execute_agent_turn(
     result = await erp_copilot_agent.run(
         prompt,
         deps=deps,
+        message_history=_build_message_history(message_history),
         usage_limits=UsageLimits(request_limit=10),
     )
     tool_calls = _extract_tool_calls(result.new_messages())
