@@ -1,54 +1,127 @@
-export type UserRole = "customer" | "manager" | "support_agent";
+export enum UserRole {
+  CUSTOMER = "CUSTOMER",
+  MANAGER = "MANAGER",
+  SUPPORT_AGENT = "SUPPORT_AGENT",
+}
 
-export type Currency = "USD" | "EUR" | "GBP";
-export type OrderStatus =
-  | "PROCESSING"
-  | "SHIPPED"
-  | "IN_TRANSIT"
-  | "DELIVERED"
-  | "PARTIALLY_REFUNDED"
-  | "REFUNDED";
-export type TicketStatus = "OPEN" | "IN_PROGRESS" | "ESCALATED" | "RESOLVED";
-export type TicketUrgency = "low" | "medium" | "high" | "critical";
+export enum AuthMode {
+  LOGIN = "login",
+  SIGNUP = "signup",
+}
+
+export enum SeparatorOrientation {
+  HORIZONTAL = "horizontal",
+  VERTICAL = "vertical",
+}
+
+export interface AuthUser {
+  id: string;
+  username: string;
+  email: string;
+  first_name: string;
+  last_name: string;
+  role: UserRole;
+  verified_at?: string | null;
+  suspended_at?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface LoginPayload {
+  email: string;
+  password: string;
+}
+
+export interface SignupPayload {
+  first_name: string;
+  last_name: string;
+  username: string;
+  email: string;
+  password: string;
+}
+
+export interface LoginResponse {
+  message: string;
+  access_token: string;
+  refresh_token: string;
+  user: AuthUser;
+}
+
+export interface SignupResponse {
+  message: string;
+  data: {
+    email: string;
+  };
+}
+
+export enum MessageRole {
+  USER = "USER",
+  ASSISTANT = "ASSISTANT",
+  SYSTEM = "SYSTEM",
+}
+
+export enum ToolExecutionStatus {
+  COMPLETED = "COMPLETED",
+  APPROVAL_REQUIRED = "APPROVAL_REQUIRED",
+  CALL_DEFERRED = "CALL_DEFERRED",
+  FAILED = "FAILED",
+}
+
+export enum HITLType {
+  APPROVAL_REQUIRED = "APPROVAL_REQUIRED",
+  CALL_DEFERRED = "CALL_DEFERRED",
+}
+
+export enum HITLStatus {
+  PENDING = "PENDING",
+  APPROVED = "APPROVED",
+  DENIED = "DENIED",
+  COMPLETED = "COMPLETED",
+}
+
+export enum SSEEventType {
+  THREAD_INIT = "THREAD_INIT",
+  TOOL_CALL = "TOOL_CALL",
+  HITL_REQUIRED = "HITL_REQUIRED",
+  TEXT_DELTA = "TEXT_DELTA",
+  DONE = "DONE",
+  ERROR = "ERROR",
+}
+
+export enum ActionType {
+  ISSUE_REFUND = "ISSUE_REFUND",
+}
+
+export enum DeferredWidget {
+  REFUND_DETAILS_FORM = "REFUND_DETAILS_FORM",
+}
+
+export enum ToolName {
+  LOOKUP_ORDER = "lookup_order",
+  REQUEST_HUMAN_ESCALATION = "request_human_escalation",
+}
 
 export interface ToolExecutionBadge {
   tool_name: string;
   args: Record<string, any>;
   output?: any;
-  status: "pending" | "running" | "completed" | "failed" | "approval_required" | "call_deferred";
+  status: ToolExecutionStatus;
 }
 
 export interface HITLAction {
-  type: "approval_required" | "call_deferred";
+  type: HITLType;
   metadata: Record<string, any>;
-  status: "pending" | "approved" | "denied" | "submitted";
+  status: HITLStatus;
 }
 
 export interface Message {
   id: string;
   thread_id: string;
-  role: "user" | "assistant" | "system";
+  role: MessageRole;
   content: string;
   tool_calls: ToolExecutionBadge[];
   hitl_action?: HITLAction | null;
   created_at: string;
-}
-
-export interface PaginatedMessagesResponse {
-  items: Message[];
-  next_cursor: string | null;
-  has_more: boolean;
-  total_count: number;
-}
-
-export interface Persona {
-  id: string;
-  name: string;
-  email: string;
-  role: UserRole;
-  tier: string;
-  tenant_id: string;
-  description: string;
 }
 
 export interface OrderItem {
@@ -60,44 +133,52 @@ export interface OrderItem {
   subtotal: number;
 }
 
-export interface RefundRecord {
-  id: string;
-  order_id: string;
-  amount: number;
-  reason: string;
-  approved_by?: string;
-  auto_approved: boolean;
-  stripe_refund_id?: string;
-  stripe_status?: string;
-  created_at: string;
+export enum OrderStatus {
+  PROCESSING = "PROCESSING",
+  SHIPPED = "SHIPPED",
+  IN_TRANSIT = "IN_TRANSIT",
+  DELIVERED = "DELIVERED",
+  REFUNDED = "REFUNDED",
 }
 
 export interface Order {
   id: string;
-  tenant_id: string;
-  customer_id: string;
+  order_number: string;
+  user_id: string;
+  status: OrderStatus;
+  total_amount: number;
+  currency: string;
   carrier: string;
   tracking_number: string;
-  status: OrderStatus;
-  items: OrderItem[];
-  refunds?: RefundRecord[];
-  total_amount: number;
-  currency: Currency;
-  refunded_amount?: number;
-  estimated_delivery: string;
-  created_at: string;
   tracking_url?: string;
+  estimated_delivery?: string;
+  items: OrderItem[];
+  created_at: string;
 }
 
-export interface SupportTicket {
+export enum TicketStatus {
+  OPEN = "OPEN",
+  IN_PROGRESS = "IN_PROGRESS",
+  ESCALATED = "ESCALATED",
+  RESOLVED = "RESOLVED",
+}
+
+export enum TicketUrgency {
+  LOW = "LOW",
+  MEDIUM = "MEDIUM",
+  HIGH = "HIGH",
+  CRITICAL = "CRITICAL",
+}
+
+export interface Ticket {
   id: string;
-  tenant_id: string;
-  customer_id: string;
+  ticket_number: string;
+  user_id: string;
+  order_id?: string;
   subject: string;
-  category: string;
   description: string;
   urgency: TicketUrgency;
   status: TicketStatus;
+  assigned_agent?: string;
   created_at: string;
-  assigned_to?: string;
 }

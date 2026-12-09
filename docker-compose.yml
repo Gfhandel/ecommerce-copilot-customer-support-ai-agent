@@ -29,6 +29,14 @@ services:
       timeout: 5s
       retries: 5
 
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: erp_support_mailpit
+    ports:
+      - "8025:8025"
+      - "1025:1025"
+    restart: unless-stopped
+
   backend:
     build:
       context: ./backend
@@ -76,6 +84,7 @@ services:
     ports:
       - "3000:3000"
     environment:
+      - BACKEND_URL=http://backend:8000
       - NEXT_PUBLIC_BACKEND_URL=http://backend:8000
     depends_on:
       - backend

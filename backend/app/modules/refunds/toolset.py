@@ -6,6 +6,7 @@ from pydantic_ai.toolsets import FunctionToolset
 from app.core.config import settings
 from app.core.database import get_session
 from app.core.deps import ERPDeps, UserRole
+from app.core.exceptions import RBACPermissionDenied
 from app.modules.copilot.enums import ActionType
 from app.modules.orders.enums import OrderStatus
 from app.modules.orders.repository import OrderRepository
@@ -33,6 +34,11 @@ async def issue_refund(
         order_id: The order identifier format 'ORD-XXXX'.
         reason: Explanation/justification for the refund request.
     """
+    try:
+        ctx.deps.assert_active_verified_account("issue refunds")
+    except RBACPermissionDenied as exc:
+        raise ToolFailed(str(exc)) from exc
+
     cleaned_id = order_id.strip()
     upper_id = cleaned_id.upper()
     is_order_num = bool(re.match(r"^ORD-\d{4,}$", upper_id))

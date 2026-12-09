@@ -9,19 +9,16 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Persona } from "@/lib/types";
 import { uploadDocument } from "@/lib/api";
 
 interface DocumentUploadModalProps {
   isOpen: boolean;
   onClose: () => void;
-  currentPersona: Persona;
 }
 
 export function DocumentUploadModal({
   isOpen,
   onClose,
-  currentPersona,
 }: DocumentUploadModalProps) {
   const [title, setTitle] = useState("Updated Extended Warranty Policy");
   const [content, setContent] = useState(
@@ -43,7 +40,7 @@ export function DocumentUploadModal({
     setResult(null);
 
     try {
-      const res = await uploadDocument(title, content, currentPersona);
+      const res = await uploadDocument(title, content);
       setResult(res);
     } catch (err: any) {
       setError(err.message || "Failed to ingest document");
@@ -61,7 +58,7 @@ export function DocumentUploadModal({
             Ingest Knowledge Base Document
           </DialogTitle>
           <DialogDescription className="text-xs">
-            Test atomic re-indexing: Computes SHA-256 chunk hashes, embeds modified chunks with local fastembed, and atomically flips the tenant active version.
+            Test atomic re-indexing: Computes SHA-256 chunk hashes, embeds modified chunks with local fastembed, and atomically flips the active knowledge base version.
           </DialogDescription>
         </DialogHeader>
 

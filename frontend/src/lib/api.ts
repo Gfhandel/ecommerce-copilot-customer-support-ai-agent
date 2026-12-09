@@ -1,131 +1,260 @@
 import {
+  AuthUser,
   HITLAction,
+  LoginPayload,
+  LoginResponse,
   Message,
   Order,
-  PaginatedMessagesResponse,
-  Persona,
-  SupportTicket,
+  SSEEventType,
+  SignupPayload,
+  SignupResponse,
+  Ticket,
   ToolExecutionBadge,
 } from "./types";
 
-const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://127.0.0.1:8000";
+const API_BASE = "/api/backend";
+const ACCESS_TOKEN_KEY = "erp_access_token";
+const REFRESH_TOKEN_KEY = "erp_refresh_token";
 
-function getHeaders(persona: Persona): HeadersInit {
-  return {
-    "Content-Type": "application/json",
-    "X-Tenant-ID": persona.tenant_id,
-    "X-User-ID": persona.id,
-    "X-User-Role": persona.role,
-  };
+export class UnauthorizedError extends Error {
+  constructor(message = "Session expired. Please sign in again.") {
+    super(message);
+    this.name = "UnauthorizedError";
+  }
+}
+
+export function getAccessToken(): string | null {
+  if (typeof window === "undefined") return null;
+  return localStorage.getItem(ACCESS_TOKEN_KEY);
+}
+
+export function getRefreshToken(): string | null {
+  if (typeof window === "undefined") return null;
+  return localStorage.getItem(REFRESH_TOKEN_KEY);
+}
+
+export function setTokens(accessToken: string, refreshToken?: string): void {
+  if (typeof window === "undefined") return;
+  localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
+  if (refreshToken) {
+    localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
+  }
+}
+
+export function clearTokens(): void {
+  if (typeof window === "undefined") return;
+  localStorage.removeItem(ACCESS_TOKEN_KEY);
+  localStorage.removeItem(REFRESH_TOKEN_KEY);
+}
+
+async function extractErrorMessage(res: Response, fallback: string): Promise<string> {
+  try {
+    const data = await res.json();
+    if (typeof data?.detail === "string") return data.detail;
+    if (Array.isArray(data?.detail) && data.detail[0]?.msg) return data.detail[0].msg;
+    if (typeof data?.message === "string") return data.message;
+  } catch {
+    // ignore JSON parse failure
+  }
+  return res.status >= 500 ? `Server error (${res.status})` : fallback;
+}
+
+async function refreshAccessToken(): Promise<string | null> {
+  const refreshToken = getRefreshToken();
+  if (!refreshToken) return null;
+
+  try {
+    const res = await fetch(`${API_BASE}/auth/refresh_token`, {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${refreshToken}`,
+      },
+    });
+    if (!res.ok) {
+      clearTokens();
+      return null;
+    }
+    const data = await res.json();
+    if (data?.access_token) {
+      setTokens(data.access_token);
+      return data.access_token;
+    }
+  } catch {
+    // network error
+  }
+  return null;
+}
+
+async function authFetch(path: string, init: RequestInit = {}): Promise<Response> {
+  const token = getAccessToken();
+  const headers = new Headers(init.headers || {});
+  if (!headers.has("Content-Type") && init.body) {
+    headers.set("Content-Type", "application/json");
+  }
+  if (token) {
+    headers.set("Authorization", `Bearer ${token}`);
+  }
+
+  let res = await fetch(`${API_BASE}${path}`, { ...init, headers });
+
+  if (res.status === 401) {
+    const newAccess = await refreshAccessToken();
+    if (newAccess) {
+      headers.set("Authorization", `Bearer ${newAccess}`);
+      res = await fetch(`${API_BASE}${path}`, { ...init, headers });
+    }
+  }
+
+  if (res.status === 401) {
+    clearTokens();
+    throw new UnauthorizedError();
+  }
+
+  return res;
+}
+
+export async function login(payload: LoginPayload): Promise<LoginResponse> {
+  const res = await fetch(`${API_BASE}/auth/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    throw new Error(await extractErrorMessage(res, "Invalid email or password"));
+  }
+  const data: LoginResponse = await res.json();
+  setTokens(data.access_token, data.refresh_token);
+  return data;
+}
+
+export async function signup(payload: SignupPayload): Promise<SignupResponse> {
+  const res = await fetch(`${API_BASE}/auth/signup`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    throw new Error(await extractErrorMessage(res, "Failed to create account"));
+  }
+  return res.json();
+}
+
+export async function getCurrentUser(): Promise<AuthUser> {
+  const res = await authFetch("/auth/me");
+  if (!res.ok) {
+    throw new Error(await extractErrorMessage(res, "Failed to load user profile"));
+  }
+  return res.json();
+}
+
+export async function logout(): Promise<void> {
+  const token = getAccessToken();
+  const refreshToken = getRefreshToken();
+  try {
+    if (token) {
+      await fetch(`${API_BASE}/auth/logout`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ refresh_token: refreshToken }),
+      });
+    }
+  } catch {
+    // best-effort server revocation
+  } finally {
+    clearTokens();
+  }
 }
 
 export async function fetchMessages(
   threadId: string,
-  beforeId: string | null = null,
-  limit: number = 30,
-  persona: Persona
-): Promise<PaginatedMessagesResponse> {
-  const params = new URLSearchParams({ limit: limit.toString() });
-  if (beforeId) params.append("before_id", beforeId);
+  cursor: string | null = null,
+  limit = 30
+): Promise<{ items: Message[]; next_cursor: string | null; has_more: boolean }> {
+  const params = new URLSearchParams({ limit: String(limit) });
+  if (cursor) params.append("cursor", cursor);
 
-  const res = await fetch(`${BACKEND_URL}/api/threads/${threadId}/messages?${params.toString()}`, {
-    headers: getHeaders(persona),
-  });
-  if (!res.ok) throw new Error("Failed to fetch messages");
+  const res = await authFetch(`/threads/${threadId}/messages?${params.toString()}`);
+  if (!res.ok) throw new Error(await extractErrorMessage(res, "Failed to fetch messages"));
   return res.json();
 }
 
-export async function fetchOrders(persona: Persona): Promise<Order[]> {
-  const res = await fetch(`${BACKEND_URL}/api/orders`, {
-    headers: getHeaders(persona),
-  });
-  if (!res.ok) throw new Error("Failed to fetch orders");
+export async function fetchOrders(): Promise<Order[]> {
+  const res = await authFetch("/orders");
+  if (!res.ok) throw new Error(await extractErrorMessage(res, "Failed to fetch orders"));
   return res.json();
 }
 
-export async function fetchTickets(persona: Persona): Promise<SupportTicket[]> {
-  const res = await fetch(`${BACKEND_URL}/api/support/tickets`, {
-    headers: getHeaders(persona),
-  });
-  if (!res.ok) throw new Error("Failed to fetch tickets");
+export async function fetchTickets(): Promise<Ticket[]> {
+  const res = await authFetch("/support/tickets");
+  if (!res.ok) throw new Error(await extractErrorMessage(res, "Failed to fetch tickets"));
   return res.json();
 }
 
 export async function resumeChat(
   threadId: string,
-  body: { approval?: any; form_submission?: any },
-  persona: Persona
-): Promise<any> {
-  const res = await fetch(`${BACKEND_URL}/api/copilot/resume`, {
+  payload: { approval?: any; form_submission?: any }
+) {
+  const res = await authFetch("/copilot/resume", {
     method: "POST",
-    headers: getHeaders(persona),
-    body: JSON.stringify({ thread_id: threadId, ...body }),
+    body: JSON.stringify({ thread_id: threadId, ...payload }),
   });
   if (!res.ok) {
-    const err = await res.json().catch(() => ({ detail: "Failed to resume conversation" }));
-    throw new Error(err.detail || "Resume request failed");
+    throw new Error(await extractErrorMessage(res, "Failed to resume chat"));
   }
   return res.json();
 }
 
-export async function uploadDocument(
-  title: string,
-  content: string,
-  persona: Persona
-): Promise<any> {
-  const docId = `doc_${title.toLowerCase().replace(/[^a-z0-9]/g, "_")}`;
-  const res = await fetch(`${BACKEND_URL}/api/documents/upload`, {
+export async function uploadDocument(title: string, content: string) {
+  const res = await authFetch("/documents/upload", {
     method: "POST",
-    headers: getHeaders(persona),
-    body: JSON.stringify({
-      document_id: docId,
-      title,
-      content,
-    }),
+    body: JSON.stringify({ title, content }),
   });
-  if (!res.ok) throw new Error("Failed to upload document");
+  if (!res.ok) {
+    throw new Error(await extractErrorMessage(res, "Document ingestion failed"));
+  }
   return res.json();
+}
+
+export interface StreamCallbacks {
+  onThreadInit?: (threadId: string) => void;
+  onTextDelta: (delta: string) => void;
+  onToolCall: (tool: ToolExecutionBadge) => void;
+  onHITLRequired: (action: HITLAction) => void;
+  onDone: (messageId: string, threadId?: string) => void;
+  onError: (err: string) => void;
 }
 
 export async function streamChatTurn(
   message: string,
   threadId: string,
-  persona: Persona,
-  callbacks: {
-    onThreadInit?: (threadId: string) => void;
-    onTextDelta?: (delta: string) => void;
-    onToolCall?: (tool: ToolExecutionBadge) => void;
-    onHITLRequired?: (action: HITLAction) => void;
-    onDone?: (messageId: string, threadId: string) => void;
-    onError?: (error: string) => void;
-  }
+  callbacks: StreamCallbacks
 ) {
   try {
-    const res = await fetch(`${BACKEND_URL}/api/copilot/chat/stream`, {
+    const res = await authFetch("/copilot/chat/stream", {
       method: "POST",
-      headers: getHeaders(persona),
-      body: JSON.stringify({
-        thread_id: threadId,
-        message,
-      }),
+      body: JSON.stringify({ thread_id: threadId, message }),
     });
 
     if (!res.ok) {
-      callbacks.onError?.(`Server responded with ${res.status}`);
+      callbacks.onError(await extractErrorMessage(res, `HTTP ${res.status}`));
       return;
     }
 
-    const reader = res.body?.getReader();
-    if (!reader) {
-      callbacks.onError?.("No response body available to read stream");
+    if (!res.body) {
+      callbacks.onError("No response body received.");
       return;
     }
 
-    const decoder = new TextDecoder();
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder("utf-8");
     let buffer = "";
+    let receivedTerminalEvent = false;
 
     while (true) {
-      const { done, value } = await reader.read();
+      const { value, done } = await reader.read();
       if (done) break;
 
       buffer += decoder.decode(value, { stream: true });
@@ -133,30 +262,37 @@ export async function streamChatTurn(
       buffer = lines.pop() || "";
 
       for (const line of lines) {
-        const trimmed = line.trim();
-        if (trimmed.startsWith("data: ")) {
-          try {
-            const data = JSON.parse(trimmed.slice(6));
-            if (data.event === "thread_init") {
-              callbacks.onThreadInit?.(data.thread_id);
-            } else if (data.event === "text_delta") {
-              callbacks.onTextDelta?.(data.delta);
-            } else if (data.event === "tool_call") {
-              callbacks.onToolCall?.(data.tool);
-            } else if (data.event === "hitl_required") {
-              callbacks.onHITLRequired?.(data.action);
-            } else if (data.event === "done") {
-              callbacks.onDone?.(data.message_id, data.thread_id);
-            } else if (data.event === "error") {
-              callbacks.onError?.(data.data);
-            }
-          } catch (e) {
-            console.error("Error parsing SSE event:", e);
+        if (!line.startsWith("data: ")) continue;
+        const jsonStr = line.slice(6).trim();
+        if (!jsonStr) continue;
+
+        try {
+          const event = JSON.parse(jsonStr);
+          if (event.event === SSEEventType.THREAD_INIT) {
+            callbacks.onThreadInit?.(event.thread_id);
+          } else if (event.event === SSEEventType.TEXT_DELTA) {
+            callbacks.onTextDelta(event.delta);
+          } else if (event.event === SSEEventType.TOOL_CALL) {
+            callbacks.onToolCall(event.tool);
+          } else if (event.event === SSEEventType.HITL_REQUIRED) {
+            callbacks.onHITLRequired(event.action);
+          } else if (event.event === SSEEventType.DONE) {
+            receivedTerminalEvent = true;
+            callbacks.onDone(event.message_id, event.thread_id);
+          } else if (event.event === SSEEventType.ERROR) {
+            receivedTerminalEvent = true;
+            callbacks.onError(event.data || "Streaming error");
           }
+        } catch (e) {
+          console.error("Failed to parse SSE event:", jsonStr, e);
         }
       }
     }
+
+    if (!receivedTerminalEvent) {
+      callbacks.onError("The connection ended unexpectedly before a response completed. Please try again.");
+    }
   } catch (err: any) {
-    callbacks.onError?.(err.message || "Network error");
+    callbacks.onError(err?.message || "Network error");
   }
 }

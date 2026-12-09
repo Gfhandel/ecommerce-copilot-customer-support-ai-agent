@@ -38,6 +38,7 @@ async def get_order_tracking(
     deps: ERPDeps = Depends(get_erp_deps),
     service: OrderService = Depends(get_order_service),
 ):
+    deps.assert_active_verified_account("track orders")
     order = await service.get_order_by_id(order_id=order_id)
     if not deps.is_manager and order.customer_id != deps.user_id:
         raise RBACPermissionDenied("Access denied: cannot view another customer's tracking.")
@@ -52,6 +53,7 @@ async def refund_order(
     order_service: OrderService = Depends(get_order_service),
     refund_service: RefundService = Depends(get_refund_service),
 ):
+    deps.assert_active_verified_account("issue refunds")
     order = await order_service.get_order_by_id(order_id=order_id)
     if not deps.is_manager and order.customer_id != deps.user_id:
         raise RBACPermissionDenied("Access denied: cannot refund another customer's order.")

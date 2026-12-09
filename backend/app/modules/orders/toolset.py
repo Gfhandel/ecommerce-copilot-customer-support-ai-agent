@@ -6,6 +6,7 @@ from pydantic_ai.toolsets import FunctionToolset
 
 from app.core.database import get_session
 from app.core.deps import ERPDeps
+from app.core.exceptions import RBACPermissionDenied
 from app.modules.orders.repository import OrderRepository
 from app.modules.orders.service import OrderService
 
@@ -21,6 +22,11 @@ async def lookup_order(ctx: RunContext[ERPDeps], order_id: str) -> dict:
         ctx: Execution context containing tenant_id.
         order_id: Order identifier formatted strictly as 'ORD-XXXX' (e.g. ORD-1042).
     """
+    try:
+        ctx.deps.assert_active_verified_account("track orders")
+    except RBACPermissionDenied as exc:
+        raise ToolFailed(str(exc)) from exc
+
     cleaned_id = order_id.strip()
     upper_id = cleaned_id.upper()
     is_order_num = bool(re.match(r"^ORD-\d{4,}$", upper_id))

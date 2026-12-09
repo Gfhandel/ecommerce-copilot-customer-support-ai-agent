@@ -20,6 +20,7 @@ class UserDTO(BaseModel):
     last_name: str
     role: UserRole
     verified_at: Optional[datetime] = None
+    suspended_at: Optional[datetime] = None
     created_at: datetime
     updated_at: datetime
 

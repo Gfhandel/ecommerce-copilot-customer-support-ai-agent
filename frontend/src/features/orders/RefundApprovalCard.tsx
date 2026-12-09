@@ -4,7 +4,7 @@ import { Card, CardHeader, CardTitle, CardContent, CardFooter } from "@/componen
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Persona } from "@/lib/types";
+import { AuthUser, UserRole } from "@/lib/types";
 
 interface RefundApprovalCardProps {
   metadata: {
@@ -15,18 +15,18 @@ interface RefundApprovalCardProps {
     required_role?: string;
     customer_id?: string;
   };
-  currentPersona: Persona;
+  currentUser: AuthUser;
   onDecide: (decision: { approved: boolean; override_args?: Record<string, any>; denial_reason?: string }) => void;
   disabled?: boolean;
 }
 
 export function RefundApprovalCard({
   metadata,
-  currentPersona,
+  currentUser,
   onDecide,
   disabled = false,
 }: RefundApprovalCardProps) {
-  const isManager = currentPersona.role === "manager";
+  const isManager = currentUser.role === UserRole.MANAGER;
   const [isEditing, setIsEditing] = useState(false);
   const [editedAmount, setEditedAmount] = useState<number>(metadata.amount);
   const [denialReason, setDenialReason] = useState("");
@@ -107,7 +107,7 @@ export function RefundApprovalCard({
           <div className="flex items-center gap-2 p-2.5 rounded bg-amber-500/10 text-amber-800 dark:text-amber-300 border border-amber-500/20 text-[11px]">
             <Lock className="w-4 h-4 shrink-0 text-amber-600" />
             <span>
-              Your current persona is <strong>{currentPersona.name} ({currentPersona.role})</strong>. Switch to <strong>Carol Martinez (Manager)</strong> in the sidebar to review and approve this request.
+              Your current account role is <strong>{currentUser.role}</strong>. Sign in as a <strong>MANAGER</strong> to review and approve this request.
             </span>
           </div>
         )}

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, useCallback } from "react";
-import { Message, Persona } from "@/lib/types";
+import { Message } from "@/lib/types";
 import { fetchMessages } from "@/lib/api";
 
-export function useInfiniteMessages(threadId: string, currentPersona: Persona) {
+export function useInfiniteMessages(threadId: string) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(false);
@@ -14,7 +14,7 @@ export function useInfiniteMessages(threadId: string, currentPersona: Persona) {
   // Initial load
   const loadInitial = useCallback(async () => {
     try {
-      const data = await fetchMessages(threadId, null, 30, currentPersona);
+      const data = await fetchMessages(threadId, null, 30);
       setMessages(data.items);
       setNextCursor(data.next_cursor);
       setHasMore(data.has_more);
@@ -28,7 +28,7 @@ export function useInfiniteMessages(threadId: string, currentPersona: Persona) {
     } catch (e) {
       console.error("Failed to load initial messages:", e);
     }
-  }, [threadId, currentPersona]);
+  }, [threadId]);
 
   useEffect(() => {
     loadInitial();
@@ -44,7 +44,7 @@ export function useInfiniteMessages(threadId: string, currentPersona: Persona) {
     const oldScrollTop = container ? container.scrollTop : 0;
 
     try {
-      const data = await fetchMessages(threadId, nextCursor, 30, currentPersona);
+      const data = await fetchMessages(threadId, nextCursor, 30);
       setMessages((prev) => [...data.items, ...prev]);
       setNextCursor(data.next_cursor);
       setHasMore(data.has_more);
@@ -61,7 +61,7 @@ export function useInfiniteMessages(threadId: string, currentPersona: Persona) {
     } finally {
       setIsLoadingOlder(false);
     }
-  }, [hasMore, nextCursor, isLoadingOlder, threadId, currentPersona]);
+  }, [hasMore, nextCursor, isLoadingOlder, threadId]);
 
   // IntersectionObserver for top sentinel
   useEffect(() => {

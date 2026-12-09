@@ -1,7 +1,16 @@
 import React, { useState, useRef, useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Send, Loader2, Bot, AlertCircle } from "lucide-react";
-import { Message, Persona, ToolExecutionBadge, HITLAction } from "@/lib/types";
+import {
+  Message,
+  AuthUser,
+  ToolExecutionBadge,
+  HITLAction,
+  MessageRole,
+  ToolName,
+  ActionType,
+  DeferredWidget,
+} from "@/lib/types";
 import { streamChatTurn, resumeChat } from "@/lib/api";
 import { useInfiniteMessages } from "./useInfiniteMessages";
 import { ChatMessageBubble } from "./ChatMessageBubble";
@@ -10,13 +19,13 @@ import { Button } from "@/components/ui/button";
 
 interface ChatThreadProps {
   threadId: string;
-  currentPersona: Persona;
+  currentUser: AuthUser;
   onEscalationStateChange?: (isEscalated: boolean, ticketId?: string) => void;
 }
 
 export function ChatThread({
   threadId,
-  currentPersona,
+  currentUser,
   onEscalationStateChange,
 }: ChatThreadProps) {
   const queryClient = useQueryClient();
@@ -28,7 +37,7 @@ export function ChatThread({
     isLoadingOlder,
     containerRef,
     topSentinelRef,
-  } = useInfiniteMessages(threadId, currentPersona);
+  } = useInfiniteMessages(threadId);
 
   const [input, setInput] = useState("");
   const [isStreaming, setIsStreaming] = useState(false);
@@ -59,7 +68,7 @@ export function ChatThread({
     const userMsg: Message = {
       id: `usr_${Date.now()}`,
       thread_id: threadId,
-      role: "user",
+      role: MessageRole.USER,
       content: textToSend,
       tool_calls: [],
       created_at: new Date().toISOString(),
@@ -70,7 +79,7 @@ export function ChatThread({
     const accumulatedTools: ToolExecutionBadge[] = [];
     let accumulatedHITL: HITLAction | null = null;
 
-    await streamChatTurn(textToSend, threadId, currentPersona, {
+    await streamChatTurn(textToSend, threadId, {
       onTextDelta: (delta) => {
         accumulatedText += delta;
         setStreamContent((prev) => prev + delta);
@@ -78,7 +87,7 @@ export function ChatThread({
       onToolCall: (tool) => {
         accumulatedTools.push(tool);
         setStreamTools([...accumulatedTools]);
-        if (tool.tool_name === "request_human_escalation") {
+        if (tool.tool_name.toLowerCase() === ToolName.REQUEST_HUMAN_ESCALATION) {
           onEscalationStateChange?.(true, tool.output?.ticket_id);
         }
       },
@@ -91,7 +100,7 @@ export function ChatThread({
         const assistantMsg: Message = {
           id: messageId,
           thread_id: threadId,
-          role: "assistant",
+          role: MessageRole.ASSISTANT,
           content: accumulatedText,
           tool_calls: accumulatedTools,
           hitl_action: accumulatedHITL,
@@ -115,22 +124,18 @@ export function ChatThread({
   const handleApprovalDecision = async (decision: any) => {
     try {
       setErrorMessage(null);
-      const res = await resumeChat(
-        threadId,
-        {
-          approval: {
-            action: "issue_refund",
-            ...decision,
-          },
+      const res = await resumeChat(threadId, {
+        approval: {
+          action: ActionType.ISSUE_REFUND,
+          ...decision,
         },
-        currentPersona
-      );
+      });
       setMessages((prev) => [
         ...prev,
         {
           id: res.message_id,
           thread_id: threadId,
-          role: "assistant",
+          role: MessageRole.ASSISTANT,
           content: res.content,
           tool_calls: res.tool_calls,
           hitl_action: null,
@@ -143,26 +148,22 @@ export function ChatThread({
     }
   };
 
-  const handleFormSubmit = async (formData: any) => {
+  const handleFormSubmit = async (formData: any, orderId?: string) => {
     try {
       setErrorMessage(null);
-      const res = await resumeChat(
-        threadId,
-        {
-          form_submission: {
-            widget: "refund_details_form",
-            order_id: "ORD-2089",
-            data: formData,
-          },
+      const res = await resumeChat(threadId, {
+        form_submission: {
+          widget: DeferredWidget.REFUND_DETAILS_FORM,
+          order_id: orderId || "ORD-2089",
+          data: formData,
         },
-        currentPersona
-      );
+      });
       setMessages((prev) => [
         ...prev,
         {
           id: res.message_id,
           thread_id: threadId,
-          role: "assistant",
+          role: MessageRole.ASSISTANT,
           content: res.content,
           tool_calls: res.tool_calls,
           hitl_action: null,
@@ -214,7 +215,7 @@ export function ChatThread({
           <ChatMessageBubble
             key={msg.id}
             message={msg}
-            currentPersona={currentPersona}
+            currentUser={currentUser}
             onDecideApproval={handleApprovalDecision}
             onSubmitForm={handleFormSubmit}
           />
@@ -226,13 +227,13 @@ export function ChatThread({
             message={{
               id: "streaming_temp",
               thread_id: threadId,
-              role: "assistant",
-              content: streamContent || "Analyzing request and consulting ERP tools...",
+              role: MessageRole.ASSISTANT,
+              content: streamContent,
               tool_calls: streamTools,
               hitl_action: streamHITL,
               created_at: new Date().toISOString(),
             }}
-            currentPersona={currentPersona}
+            currentUser={currentUser}
             onDecideApproval={handleApprovalDecision}
             onSubmitForm={handleFormSubmit}
             isStreaming={true}
@@ -266,7 +267,7 @@ export function ChatThread({
         >
           <input
             type="text"
-            placeholder={`Ask as ${currentPersona.name} (e.g. Where is my order ORD-1042?)...`}
+            placeholder={`Ask as ${currentUser.first_name || currentUser.username} (e.g. Where is my order ORD-1042?)...`}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             disabled={isStreaming}

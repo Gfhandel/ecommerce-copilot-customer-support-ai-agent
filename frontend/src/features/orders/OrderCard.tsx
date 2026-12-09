@@ -2,6 +2,7 @@ import React from "react";
 import { Package, Truck, ExternalLink, Calendar, MapPin } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { OrderStatus } from "@/lib/types";
 
 interface OrderItemDisplay {
   id?: string;
@@ -24,8 +25,8 @@ interface OrderCardProps {
 }
 
 export function OrderCard({ order }: OrderCardProps) {
-  const isDelivered = order.status === "DELIVERED";
-  const isInTransit = order.status === "IN_TRANSIT" || order.status === "SHIPPED";
+  const isDelivered = order.status === OrderStatus.DELIVERED;
+  const isInTransit = order.status === OrderStatus.IN_TRANSIT || order.status === OrderStatus.SHIPPED;
 
   return (
     <Card className="my-2 border-border/80 shadow-sm bg-card/60 backdrop-blur-sm max-w-md">

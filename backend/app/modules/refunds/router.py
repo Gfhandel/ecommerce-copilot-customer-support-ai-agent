@@ -40,6 +40,7 @@ async def create_refund(
     order_service: OrderService = Depends(get_order_service),
     refund_service: RefundService = Depends(get_refund_service),
 ):
+    deps.assert_active_verified_account("issue refunds")
     order = await order_service.get_order_by_id(order_id=payload.order_id)
     if not deps.is_manager and order.customer_id != deps.user_id:
         raise RBACPermissionDenied("Access denied: cannot refund another customer's order.")

@@ -1,119 +1,201 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { PRESET_PERSONAS, CustomerContextSidebar } from "@/features/support/CustomerContextSidebar";
+import { AuthUser } from "@/lib/types";
+import { clearTokens, getAccessToken, getCurrentUser, logout } from "@/lib/api";
+import { AuthScreen } from "@/features/auth/AuthScreen";
+import { CustomerContextSidebar } from "@/features/support/CustomerContextSidebar";
 import { ChatThread } from "@/features/chat/ChatThread";
 import { EscalationBanner } from "@/features/support/EscalationBanner";
 import { DocumentUploadModal } from "@/features/knowledge-base/DocumentUploadModal";
-import { Persona } from "@/lib/types";
-import { RefreshCw, Cpu, Layers } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Bot, ShieldCheck, LogOut, Plus, Loader2 } from "lucide-react";
+
+function getOrCreateUserThreadId(userId: string): string {
+  const key = `erp_thread_${userId}`;
+  const existing = typeof window !== "undefined" ? localStorage.getItem(key) : null;
+  if (existing) return existing;
+  const created =
+    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : `th_${userId}_${Date.now()}`;
+  if (typeof window !== "undefined") {
+    localStorage.setItem(key, created);
+  }
+  return created;
+}
 
 export default function Home() {
-  const [currentPersona, setCurrentPersona] = useState<Persona>(PRESET_PERSONAS[0]);
-  const [threadId] = useState<string>("th_demo_01");
-  const [isEscalated, setIsEscalated] = useState(false);
-  const [escalatedTicketId, setEscalatedTicketId] = useState<string | undefined>(undefined);
-  const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
-  const [, setActivePrompt] = useState<string | null>(null);
-
   const queryClient = useQueryClient();
 
-  const handleRefresh = () => {
-    queryClient.invalidateQueries();
+  const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
+  const [isCheckingAuth, setIsCheckingAuth] = useState(true);
+  const [threadId, setThreadId] = useState<string>("");
+  const [isEscalated, setIsEscalated] = useState(false);
+  const [escalatedTicketId, setEscalatedTicketId] = useState<string | undefined>();
+  const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+
+    async function restoreSession() {
+      const token = getAccessToken();
+      if (!token) {
+        if (active) setIsCheckingAuth(false);
+        return;
+      }
+
+      try {
+        const user = await getCurrentUser();
+        if (!active) return;
+        setCurrentUser(user);
+        setThreadId(getOrCreateUserThreadId(user.id));
+      } catch {
+        clearTokens();
+        if (active) setCurrentUser(null);
+      } finally {
+        if (active) setIsCheckingAuth(false);
+      }
+    }
+
+    restoreSession();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleAuthSuccess = (user: AuthUser) => {
+    setCurrentUser(user);
+    setThreadId(getOrCreateUserThreadId(user.id));
+    setIsEscalated(false);
+    setEscalatedTicketId(undefined);
+    queryClient.clear();
   };
 
+  const handleLogout = async () => {
+    await logout();
+    queryClient.clear();
+    setCurrentUser(null);
+    setThreadId("");
+    setIsEscalated(false);
+    setEscalatedTicketId(undefined);
+  };
+
+  const handleNewThread = () => {
+    if (!currentUser) return;
+    const nextId =
+      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID()
+        : `th_${currentUser.id}_${Date.now()}`;
+    localStorage.setItem(`erp_thread_${currentUser.id}`, nextId);
+    setThreadId(nextId);
+    setIsEscalated(false);
+    setEscalatedTicketId(undefined);
+  };
+
+  if (isCheckingAuth) {
+    return (
+      <div className="min-h-screen w-full flex flex-col items-center justify-center bg-background gap-3 text-muted-foreground">
+        <Loader2 className="w-6 h-6 animate-spin text-primary" />
+        <span className="text-xs">Checking session...</span>
+      </div>
+    );
+  }
+
+  if (!currentUser) {
+    return <AuthScreen onAuthSuccess={handleAuthSuccess} />;
+  }
+
+  const displayName = `${currentUser.first_name} ${currentUser.last_name}`.trim() || currentUser.username;
+
   return (
-    <div className="flex flex-col h-screen w-screen overflow-hidden bg-background">
-      {/* Global Navigation & Status Bar */}
-      <header className="h-14 border-b border-border bg-card/70 backdrop-blur-md px-4 flex items-center justify-between shrink-0 select-none">
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center text-primary-foreground font-black text-sm shadow-sm">
-              <Layers className="w-4 h-4" />
+    <div className="flex h-screen w-full overflow-hidden bg-background">
+      {/* Left Sidebar: Account Context & ERP Queries */}
+      <CustomerContextSidebar
+        currentUser={currentUser}
+        onOpenUploadModal={() => setIsUploadModalOpen(true)}
+        onSelectPrompt={(prompt) => {
+          console.log("Selected prompt:", prompt);
+        }}
+      />
+
+      {/* Main Content Area: Header, Escalation Banner, Chat Thread */}
+      <main className="flex-1 flex flex-col h-full overflow-hidden">
+        {/* Top Copilot Header */}
+        <header className="h-14 border-b border-border bg-card/60 backdrop-blur-sm px-5 flex items-center justify-between shrink-0">
+          <div className="flex items-center gap-3">
+            <div className="p-1.5 rounded-lg bg-primary/10 text-primary border border-primary/20">
+              <Bot className="w-5 h-5" />
             </div>
             <div>
-              <h1 className="font-semibold text-sm tracking-tight flex items-center gap-1.5">
-                Mini ERP & Customer Support Copilot
-                <Badge variant="outline" className="text-[10px] py-0 text-primary border-primary/40 font-mono">
-                  FastAPI + PostgreSQL + Pydantic AI
+              <h1 className="text-sm font-bold tracking-tight flex items-center gap-2">
+                ERP Support Copilot
+                <Badge variant="outline" className="text-[10px] font-mono bg-background">
+                  {currentUser.role}
                 </Badge>
               </h1>
-              <span className="text-[10px] text-muted-foreground flex items-center gap-1">
-                <Cpu className="w-2.5 h-2.5" /> Feature-First Vertical Slice Architecture
-              </span>
+              <p className="text-[11px] text-muted-foreground">
+                Signed in as <span className="font-medium text-foreground">{displayName}</span>
+                {" · "}Thread: <span className="font-mono">{threadId.slice(0, 8)}</span>
+              </p>
             </div>
           </div>
-        </div>
 
-        <div className="flex items-center gap-3 text-xs">
-          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-muted/60 border border-border/60">
-            <span className="text-[11px] text-muted-foreground font-mono">Tenant:</span>
-            <Badge variant="secondary" className="text-[10px] py-0 font-mono">
-              {currentPersona.tenant_id}
-            </Badge>
+          <div className="flex items-center gap-2">
+            <div className="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 text-[11px] font-medium">
+              <ShieldCheck className="w-3.5 h-3.5" />
+              <span>Authenticated</span>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleNewThread}
+              className="text-xs h-8 gap-1.5"
+              title="Start a new conversation thread"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              New Chat
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={handleLogout}
+              className="text-xs h-8 gap-1.5 text-muted-foreground hover:text-foreground"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              Sign Out
+            </Button>
           </div>
-          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-muted/60 border border-border/60">
-            <span className="text-[11px] text-muted-foreground font-mono">Thread:</span>
-            <span className="font-mono text-[11px] font-semibold text-foreground">{threadId}</span>
-          </div>
-          <button
-            onClick={handleRefresh}
-            className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
-            title="Refresh TanStack Query Cache"
-          >
-            <RefreshCw className="w-3.5 h-3.5" />
-          </button>
-        </div>
-      </header>
+        </header>
 
-      {/* Main Dual-Pane Workspace */}
-      <div className="flex-1 flex overflow-hidden">
-        {/* Left Customer & ERP Context Sidebar */}
-        <CustomerContextSidebar
-          currentPersona={currentPersona}
-          onSelectPersona={(p) => {
-            setCurrentPersona(p);
-            setIsEscalated(false);
-          }}
-          onOpenUploadModal={() => setIsUploadModalOpen(true)}
-          onSelectPrompt={(p) => setActivePrompt(p)}
-        />
-
-        {/* Right Main Chat Thread Area */}
-        <main className="flex-1 flex flex-col h-full overflow-hidden p-3 bg-muted/20">
-          {/* Live Human Escalation Banner if triggered */}
-          {isEscalated && (
+        {/* Escalation Alert Banner */}
+        {isEscalated && (
+          <div className="px-4 pt-3">
             <EscalationBanner
               ticketId={escalatedTicketId}
               onDismiss={() => setIsEscalated(false)}
             />
-          )}
-
-          {/* Interactive Chat Thread with Infinite Scrollback & GenUI */}
-          <div className="flex-1 rounded-xl border border-border overflow-hidden bg-card/50 shadow-sm flex flex-col">
-            <ChatThread
-              threadId={threadId}
-              currentPersona={currentPersona}
-              onEscalationStateChange={(esc, tId) => {
-                setIsEscalated(esc);
-                setEscalatedTicketId(tId);
-                queryClient.invalidateQueries({ queryKey: ["tickets"] });
-              }}
-            />
           </div>
-        </main>
-      </div>
+        )}
 
-      {/* Knowledge Base Atomic Upload Modal */}
+        {/* Interactive Streaming Chat Thread */}
+        <ChatThread
+          key={threadId}
+          threadId={threadId}
+          currentUser={currentUser}
+          onEscalationStateChange={(escalated, tId) => {
+            setIsEscalated(escalated);
+            setEscalatedTicketId(tId);
+          }}
+        />
+      </main>
+
+      {/* Knowledge Base RAG Upload Modal */}
       <DocumentUploadModal
         isOpen={isUploadModalOpen}
-        onClose={() => {
-          setIsUploadModalOpen(false);
-          queryClient.invalidateQueries();
-        }}
-        currentPersona={currentPersona}
+        onClose={() => setIsUploadModalOpen(false)}
       />
     </div>
   );

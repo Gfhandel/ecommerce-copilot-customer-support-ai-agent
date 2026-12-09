@@ -120,8 +120,8 @@ class ThreadService:
             user_id=user_id,
             role=resolved_role,
             content=content,
-            tool_calls=[tc.model_dump() for tc in tool_calls] if tool_calls else [],
-            hitl_action=hitl_action.model_dump() if hitl_action else None,
+            tool_calls=[tc.model_dump(mode="json") for tc in tool_calls] if tool_calls else [],
+            hitl_action=hitl_action.model_dump(mode="json") if hitl_action else None,
             created_at=now,
         )
         msg = await self.repo.add_message(msg)

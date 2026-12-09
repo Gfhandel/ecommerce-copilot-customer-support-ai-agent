@@ -52,6 +52,7 @@ class AuthService:
             last_name=user.last_name,
             role=UserRole(user.role),
             verified_at=user.verified_at,
+            suspended_at=user.suspended_at,
             created_at=user.created_at,
             updated_at=user.updated_at,
         )
@@ -83,6 +84,7 @@ class AuthService:
             verified_at=None,
         )
         new_user = await self.repo.create_user(new_user)
+        await self.repo.create_starter_order_for_user(new_user.id)
 
         token = create_url_safe_token({"email": new_user.email})
         base_url = settings.APP_BASE_URL.rstrip("/")

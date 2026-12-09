@@ -1,8 +1,14 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { Bot, User, CheckCircle2, Clock, AlertTriangle } from "lucide-react";
-import { Message, Persona } from "@/lib/types";
+import { CheckCircle2 } from "lucide-react";
+
+const THINKING_STEPS = [
+  "Thinking...",
+  "Consulting ERP tools...",
+  "Drafting response...",
+];
+import { Message, AuthUser, MessageRole, ToolName, HITLType, HITLStatus } from "@/lib/types";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { OrderCard } from "@/features/orders/OrderCard";
@@ -11,20 +17,34 @@ import { RefundDetailsForm } from "@/features/support/RefundDetailsForm";
 
 interface ChatMessageBubbleProps {
   message: Message;
-  currentPersona: Persona;
+  currentUser: AuthUser;
   onDecideApproval: (decision: any) => void;
-  onSubmitForm: (formData: any) => void;
+  onSubmitForm: (formData: any, orderId?: string) => void;
   isStreaming?: boolean;
 }
 
 export function ChatMessageBubble({
   message,
-  currentPersona,
+  currentUser,
   onDecideApproval,
   onSubmitForm,
   isStreaming = false,
 }: ChatMessageBubbleProps) {
-  const isUser = message.role === "user";
+  const isUser = message.role === MessageRole.USER;
+  const displayName = `${currentUser.first_name} ${currentUser.last_name}`.trim() || currentUser.username;
+  const isWaitingForFirstToken = !isUser && isStreaming && !message.content;
+  const [thinkingStep, setThinkingStep] = useState(0);
+
+  useEffect(() => {
+    if (!isWaitingForFirstToken) {
+      setThinkingStep(0);
+      return;
+    }
+    const timer = setInterval(() => {
+      setThinkingStep((prev) => (prev + 1) % THINKING_STEPS.length);
+    }, 1500);
+    return () => clearInterval(timer);
+  }, [isWaitingForFirstToken]);
 
   return (
     <div className={`flex gap-3 my-4 ${isUser ? "justify-end" : "justify-start"}`}>
@@ -40,7 +60,7 @@ export function ChatMessageBubble({
       <div className={`max-w-[85%] space-y-2 ${isUser ? "items-end" : "items-start"}`}>
         {/* User / Agent Header */}
         <div className="flex items-center gap-2 text-[11px] text-muted-foreground px-1">
-          <span className="font-semibold">{isUser ? currentPersona.name : "Support Copilot"}</span>
+          <span className="font-semibold">{isUser ? displayName : "Support Copilot"}</span>
           <span>•</span>
           <span>{message.created_at ? new Date(message.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : "Just now"}</span>
         </div>
@@ -71,11 +91,28 @@ export function ChatMessageBubble({
         >
           {isUser ? (
             <p className="whitespace-pre-wrap">{message.content}</p>
+          ) : isWaitingForFirstToken ? (
+            <div className="flex items-center gap-2.5 py-0.5 text-xs text-muted-foreground">
+              <span className="inline-flex items-center gap-1" aria-hidden="true">
+                <span className="w-1.5 h-1.5 rounded-full bg-primary/80 animate-bounce [animation-delay:0ms]" />
+                <span className="w-1.5 h-1.5 rounded-full bg-primary/80 animate-bounce [animation-delay:150ms]" />
+                <span className="w-1.5 h-1.5 rounded-full bg-primary/80 animate-bounce [animation-delay:300ms]" />
+              </span>
+              <span className="animate-pulse font-medium">
+                {THINKING_STEPS[thinkingStep]}
+              </span>
+            </div>
           ) : (
             <div className="prose dark:prose-invert max-w-none text-xs sm:text-sm prose-p:leading-relaxed prose-pre:bg-muted/80 prose-pre:border prose-pre:border-border">
               <ReactMarkdown remarkPlugins={[remarkGfm]}>
                 {message.content}
               </ReactMarkdown>
+              {isStreaming && (
+                <span
+                  className="inline-block w-1.5 h-3.5 bg-primary/70 animate-pulse rounded-sm align-middle mt-1"
+                  aria-hidden="true"
+                />
+              )}
             </div>
           )}
         </div>
@@ -83,28 +120,28 @@ export function ChatMessageBubble({
         {/* GenUI Tool Cards: Orders */}
         {!isUser &&
           message.tool_calls?.map((tc, idx) => {
-            if (tc.tool_name === "lookup_order" && tc.output && tc.output.id) {
+            if (tc.tool_name.toLowerCase() === ToolName.LOOKUP_ORDER && tc.output && tc.output.id) {
               return <OrderCard key={`ord_${idx}`} order={tc.output} />;
             }
             return null;
           })}
 
         {/* HITL Action Gate: ApprovalRequired */}
-        {!isUser && message.hitl_action?.type === "approval_required" && (
+        {!isUser && message.hitl_action?.type === HITLType.APPROVAL_REQUIRED && (
           <RefundApprovalCard
             metadata={message.hitl_action.metadata as any}
-            currentPersona={currentPersona}
+            currentUser={currentUser}
             onDecide={onDecideApproval}
-            disabled={message.hitl_action.status !== "pending"}
+            disabled={message.hitl_action.status !== HITLStatus.PENDING}
           />
         )}
 
         {/* HITL Action Gate: CallDeferred */}
-        {!isUser && message.hitl_action?.type === "call_deferred" && (
+        {!isUser && message.hitl_action?.type === HITLType.CALL_DEFERRED && (
           <RefundDetailsForm
             metadata={message.hitl_action.metadata as any}
-            onSubmit={onSubmitForm}
-            disabled={message.hitl_action.status !== "pending"}
+            onSubmit={(data) => onSubmitForm(data, (message.hitl_action?.metadata as any)?.order_id)}
+            disabled={message.hitl_action.status !== HITLStatus.PENDING}
           />
         )}
       </div>
@@ -113,7 +150,7 @@ export function ChatMessageBubble({
       {isUser && (
         <Avatar className="w-8 h-8 rounded-lg bg-secondary border border-border shrink-0 mt-0.5">
           <AvatarFallback className="bg-secondary text-secondary-foreground font-semibold text-xs">
-            {currentPersona.name.slice(0, 2).toUpperCase()}
+            {displayName.slice(0, 2).toUpperCase()}
           </AvatarFallback>
         </Avatar>
       )}

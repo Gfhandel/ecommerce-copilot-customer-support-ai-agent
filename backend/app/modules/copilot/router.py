@@ -1,8 +1,10 @@
 import json
+import logging
 from uuid6 import uuid7
 from typing import Any, AsyncGenerator, Dict, List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import StreamingResponse
+from pydantic_ai.exceptions import ModelAPIError, ModelHTTPError, ModelUnavailableError
 
 from app.core.deps import ERPDeps, get_erp_deps
 from app.modules.copilot import agent
@@ -21,6 +23,16 @@ from app.modules.threads.schemas import HITLActionDTO, ToolExecutionBadgeDTO
 from app.modules.threads.service import ThreadService, get_thread_service
 
 router = APIRouter(prefix="/copilot", tags=["Copilot"], dependencies=[Depends(get_erp_deps)])
+logger = logging.getLogger(__name__)
+
+
+def _format_agent_error(exc: Exception) -> str:
+    """Return a safe, user-facing error message for LLM/agent failures."""
+    if isinstance(exc, ModelUnavailableError):
+        return "The AI model is temporarily experiencing high demand. Please try again in a moment."
+    if isinstance(exc, (ModelHTTPError, ModelAPIError)):
+        return "The AI service encountered a temporary error. Please try again."
+    return "An unexpected error occurred while generating a response. Please try again."
 
 
 def _resolve_thread_id(thread_id: Optional[str]) -> str:
@@ -91,18 +103,23 @@ async def chat_stream(
     async def event_generator() -> AsyncGenerator[str, None]:
         yield _format_sse(SSEEventType.THREAD_INIT, thread_id=thread_id)
 
-        result = await agent.execute_agent_turn(
-            prompt=payload.message,
-            deps=deps,
-        )
+        try:
+            result = await agent.execute_agent_turn(
+                prompt=payload.message,
+                deps=deps,
+            )
+        except Exception as exc:
+            logger.exception("Copilot stream turn failed")
+            yield _format_sse(SSEEventType.ERROR, data=_format_agent_error(exc))
+            return
 
         tool_badges = _build_tool_badges(result["tool_calls"])
         for badge in tool_badges:
-            yield _format_sse(SSEEventType.TOOL_CALL, tool=badge.model_dump())
+            yield _format_sse(SSEEventType.TOOL_CALL, tool=badge.model_dump(mode="json"))
 
         hitl_dto = _build_hitl_dto(result.get("hitl_action"))
         if hitl_dto:
-            yield _format_sse(SSEEventType.HITL_REQUIRED, action=hitl_dto.model_dump())
+            yield _format_sse(SSEEventType.HITL_REQUIRED, action=hitl_dto.model_dump(mode="json"))
 
         sanitized_text = filter_output_guardrails(result["content"], deps)
         words = sanitized_text.split(" ")
@@ -157,10 +174,17 @@ async def chat_sync(
         content=payload.message,
     )
 
-    result = await agent.execute_agent_turn(
-        prompt=payload.message,
-        deps=deps,
-    )
+    try:
+        result = await agent.execute_agent_turn(
+            prompt=payload.message,
+            deps=deps,
+        )
+    except (ModelUnavailableError, ModelHTTPError, ModelAPIError) as exc:
+        logger.warning("Copilot sync turn unavailable: %s", exc)
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=_format_agent_error(exc),
+        ) from exc
 
     tool_badges = _build_tool_badges(result["tool_calls"])
     hitl_dto = _build_hitl_dto(result.get("hitl_action"))
@@ -180,8 +204,8 @@ async def chat_sync(
         message_id=msg.id,
         role=MessageRole.ASSISTANT,
         content=sanitized,
-        tool_calls=[tc.model_dump() for tc in tool_badges],
-        hitl_action=hitl_dto.model_dump() if hitl_dto else None,
+        tool_calls=[tc.model_dump(mode="json") for tc in tool_badges],
+        hitl_action=hitl_dto.model_dump(mode="json") if hitl_dto else None,
     )
 
 
@@ -221,18 +245,32 @@ async def resume_chat(
                 hitl_action=None,
             )
 
-        res = await agent.execute_agent_turn(
-            prompt="Process approved refund",
-            deps=deps,
-            pre_approved_action=payload.approval,
-        )
+        try:
+            res = await agent.execute_agent_turn(
+                prompt="Process approved refund",
+                deps=deps,
+                pre_approved_action=payload.approval,
+            )
+        except (ModelUnavailableError, ModelHTTPError, ModelAPIError) as exc:
+            logger.warning("Copilot resume approval unavailable: %s", exc)
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail=_format_agent_error(exc),
+            ) from exc
     elif payload.form_submission:
         submission_summary = ", ".join(f"{k}: {v}" for k, v in payload.form_submission.data.items())
-        res = await agent.execute_agent_turn(
-            prompt=f"Customer submitted return details for {payload.form_submission.order_id}: {submission_summary}",
-            deps=deps,
-            form_data=payload.form_submission,
-        )
+        try:
+            res = await agent.execute_agent_turn(
+                prompt=f"Customer submitted return details for {payload.form_submission.order_id}: {submission_summary}",
+                deps=deps,
+                form_data=payload.form_submission,
+            )
+        except (ModelUnavailableError, ModelHTTPError, ModelAPIError) as exc:
+            logger.warning("Copilot resume form unavailable: %s", exc)
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail=_format_agent_error(exc),
+            ) from exc
     else:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -254,6 +292,6 @@ async def resume_chat(
         message_id=msg.id,
         role=MessageRole.ASSISTANT,
         content=msg.content,
-        tool_calls=[tc.model_dump() for tc in tool_badges],
+        tool_calls=[tc.model_dump(mode="json") for tc in tool_badges],
         hitl_action=None,
     )

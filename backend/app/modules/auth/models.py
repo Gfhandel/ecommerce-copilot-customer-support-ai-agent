@@ -4,7 +4,7 @@ from typing import Optional
 from sqlalchemy import DateTime, Enum as SAEnum, String
 from sqlalchemy.orm import Mapped, mapped_column
 from app.core.database import Base
-from app.core.deps import UserRole
+from app.modules.auth.enums import UserRole
 
 
 class User(Base):
@@ -22,6 +22,7 @@ class User(Base):
     )
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     verified_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True, default=None)
+    suspended_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True, default=None)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
@@ -37,3 +38,7 @@ class User(Base):
     @property
     def is_verified(self) -> bool:
         return self.verified_at is not None
+
+    @property
+    def is_suspended(self) -> bool:
+        return self.suspended_at is not None
