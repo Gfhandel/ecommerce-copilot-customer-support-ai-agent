@@ -103,8 +103,30 @@ export function ChatMessageBubble({
               </span>
             </div>
           ) : (
-            <div className="prose dark:prose-invert max-w-none text-xs sm:text-sm prose-p:leading-relaxed prose-pre:bg-muted/80 prose-pre:border prose-pre:border-border">
-              <ReactMarkdown remarkPlugins={[remarkGfm]}>
+            <div className="max-w-none text-xs sm:text-sm leading-relaxed space-y-2.5 [&_a]:text-primary [&_a]:underline [&_code]:rounded [&_code]:bg-muted [&_code]:px-1 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[11px] [&_pre]:rounded-lg [&_pre]:bg-muted/80 [&_pre]:p-3 [&_pre]:border [&_pre]:border-border [&_pre]:overflow-x-auto">
+              <ReactMarkdown
+                remarkPlugins={[remarkGfm]}
+                components={{
+                  p: ({ children }) => (
+                    <p className="whitespace-pre-line leading-relaxed">{children}</p>
+                  ),
+                  ul: ({ children }) => (
+                    <ul className="list-disc pl-5 space-y-1">{children}</ul>
+                  ),
+                  ol: ({ children }) => (
+                    <ol className="list-decimal pl-5 space-y-1">{children}</ol>
+                  ),
+                  h1: ({ children }) => (
+                    <h1 className="text-base font-semibold tracking-tight">{children}</h1>
+                  ),
+                  h2: ({ children }) => (
+                    <h2 className="text-sm font-semibold tracking-tight">{children}</h2>
+                  ),
+                  h3: ({ children }) => (
+                    <h3 className="text-xs sm:text-sm font-semibold tracking-tight">{children}</h3>
+                  ),
+                }}
+              >
                 {message.content}
               </ReactMarkdown>
               {isStreaming && (

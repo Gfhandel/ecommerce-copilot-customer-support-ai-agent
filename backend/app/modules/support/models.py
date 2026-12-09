@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from typing import Optional
 from uuid6 import uuid7
-from sqlalchemy import DateTime, Enum as SAEnum, ForeignKey, String
+from sqlalchemy import DateTime, Enum as SAEnum, ForeignKey, String, text
 from sqlalchemy.orm import Mapped, mapped_column
 from app.core.database import Base
 from app.modules.support.enums import TicketCategory, TicketStatus, TicketUrgency
@@ -11,7 +11,13 @@ class SupportTicket(Base):
     __tablename__ = "support_tickets"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid7()))
-    ticket_number: Mapped[str] = mapped_column(String(32), unique=True, nullable=False, index=True)
+    ticket_number: Mapped[str] = mapped_column(
+        String(32),
+        unique=True,
+        nullable=False,
+        index=True,
+        server_default=text("'TK-' || nextval('ticket_number_seq')::text"),
+    )
     customer_id: Mapped[str] = mapped_column(
         String(36),
         ForeignKey("users.id", ondelete="RESTRICT"),

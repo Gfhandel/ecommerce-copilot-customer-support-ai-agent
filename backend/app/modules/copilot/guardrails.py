@@ -1,5 +1,5 @@
 import re
-from typing import Tuple
+from typing import Optional, Tuple
 from app.core.deps import ERPDeps
 
 
@@ -19,7 +19,7 @@ class GuardrailViolation(Exception):
         super().__init__(message)
 
 
-def validate_input_guardrails(prompt: str, deps: ERPDeps) -> Tuple[bool, str]:
+def validate_input_guardrails(prompt: str, deps: Optional[ERPDeps] = None) -> Tuple[bool, str]:
     """Check for prompt injection attacks."""
     normalized = prompt.lower().strip()
 

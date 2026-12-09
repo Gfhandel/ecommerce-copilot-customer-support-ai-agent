@@ -179,7 +179,6 @@ async def seed_database_if_empty() -> None:
 
         tickets = [
             SupportTicket(
-                ticket_number="TK-101",
                 customer_id="usr_alice",
                 subject="RGB Keyboard Firmware Configuration",
                 category=TicketCategory.HARDWARE,

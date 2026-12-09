@@ -51,13 +51,9 @@ class SupportService:
         else:
             resolved_category = category
             resolved_urgency = urgency
+
         resolved_manager_id = await self.repo.get_manager_id(preferred_user_id=assigned_to)
-
-        existing_count = await self.repo.count_all()
-        ticket_number = f"TK-{100 + existing_count + 1}"
-
         rec = SupportTicket(
-            ticket_number=ticket_number,
             customer_id=customer_id,
             subject=subject,
             category=resolved_category,
