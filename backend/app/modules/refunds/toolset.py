@@ -6,7 +6,7 @@ from pydantic_ai.toolsets import FunctionToolset
 
 from app.core.config import settings
 from app.core.database import get_session
-from app.core.deps import ERPDeps, UserRole
+from app.core.deps import SupportDeps, UserRole
 from app.core.exceptions import RBACPermissionDenied
 from app.modules.copilot.enums import ActionType
 from app.modules.orders.enums import OrderStatus
@@ -15,12 +15,12 @@ from app.modules.orders.service import OrderService
 from app.modules.refunds.repository import RefundRepository
 from app.modules.refunds.service import RefundService
 
-refunds_toolset = FunctionToolset[ERPDeps]()
+refunds_toolset = FunctionToolset[SupportDeps]()
 
 
 @refunds_toolset.tool
 async def issue_refund(
-    ctx: RunContext[ERPDeps],
+    ctx: RunContext[SupportDeps],
     order_id: str,
     reason: str,
 ) -> dict:
@@ -98,7 +98,7 @@ async def issue_refund(
         return result.model_dump()
 
 
-def _require_manager(ctx: RunContext[ERPDeps], action: str) -> None:
+def _require_manager(ctx: RunContext[SupportDeps], action: str) -> None:
     try:
         ctx.deps.assert_active_verified_account(action)
     except RBACPermissionDenied as exc:
@@ -108,7 +108,7 @@ def _require_manager(ctx: RunContext[ERPDeps], action: str) -> None:
 
 
 @refunds_toolset.tool
-async def list_pending_refunds(ctx: RunContext[ERPDeps]) -> list:
+async def list_pending_refunds(ctx: RunContext[SupportDeps]) -> list:
     """List all refund requests currently pending manager/admin approval.
 
     Only available to MANAGER/admin users.
@@ -122,7 +122,7 @@ async def list_pending_refunds(ctx: RunContext[ERPDeps]) -> list:
 
 @refunds_toolset.tool
 async def decide_refund(
-    ctx: RunContext[ERPDeps],
+    ctx: RunContext[SupportDeps],
     refund_or_order_id: str,
     approved: bool,
     denial_reason: Optional[str] = None,
@@ -151,7 +151,7 @@ async def decide_refund(
 
 @refunds_toolset.tool
 async def bulk_decide_refunds(
-    ctx: RunContext[ERPDeps],
+    ctx: RunContext[SupportDeps],
     approved: bool,
     refund_or_order_ids: Optional[List[str]] = None,
     decide_all_pending: bool = False,

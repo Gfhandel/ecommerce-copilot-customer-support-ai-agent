@@ -1,6 +1,6 @@
 import re
 from typing import Optional, Tuple
-from app.core.deps import ERPDeps
+from app.core.deps import SupportDeps
 
 
 INJECTION_PATTERNS = [
@@ -19,7 +19,7 @@ class GuardrailViolation(Exception):
         super().__init__(message)
 
 
-def validate_input_guardrails(prompt: str, deps: Optional[ERPDeps] = None) -> Tuple[bool, str]:
+def validate_input_guardrails(prompt: str, deps: Optional[SupportDeps] = None) -> Tuple[bool, str]:
     """Check for prompt injection attacks."""
     normalized = prompt.lower().strip()
 
@@ -30,7 +30,7 @@ def validate_input_guardrails(prompt: str, deps: Optional[ERPDeps] = None) -> Tu
     return True, ""
 
 
-def filter_output_guardrails(text: str, deps: ERPDeps) -> str:
+def filter_output_guardrails(text: str, deps: SupportDeps) -> str:
     """Mask sensitive system credentials in output."""
     sanitized = re.sub(r"(AIzaSy[0-9A-Za-z-_]{33})", "[REDACTED_API_KEY]", text)
     sanitized = re.sub(r"(gsk_[0-9A-Za-z]{48})", "[REDACTED_API_KEY]", sanitized)

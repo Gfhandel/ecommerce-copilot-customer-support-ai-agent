@@ -1,18 +1,18 @@
 from typing import List
 from fastapi import APIRouter, Depends
 
-from app.core.deps import ERPDeps, get_erp_deps
+from app.core.deps import SupportDeps, get_support_deps
 from app.core.exceptions import RBACPermissionDenied
 from app.modules.orders.service import OrderService, get_order_service
 from app.modules.refunds.schemas import RefundDTO, RefundRejectRequest, RefundRequest, RefundResult
 from app.modules.refunds.service import RefundService, get_refund_service
 
-router = APIRouter(prefix="/refunds", tags=["Refunds"], dependencies=[Depends(get_erp_deps)])
+router = APIRouter(prefix="/refunds", tags=["Refunds"], dependencies=[Depends(get_support_deps)])
 
 
 @router.get("/pending", response_model=List[RefundDTO])
 async def list_pending_refunds(
-    deps: ERPDeps = Depends(get_erp_deps),
+    deps: SupportDeps = Depends(get_support_deps),
     refund_service: RefundService = Depends(get_refund_service),
 ):
     if not deps.is_manager:
@@ -23,7 +23,7 @@ async def list_pending_refunds(
 @router.get("/order/{order_id}", response_model=List[RefundDTO])
 async def list_order_refunds(
     order_id: str,
-    deps: ERPDeps = Depends(get_erp_deps),
+    deps: SupportDeps = Depends(get_support_deps),
     order_service: OrderService = Depends(get_order_service),
     refund_service: RefundService = Depends(get_refund_service),
 ):
@@ -36,7 +36,7 @@ async def list_order_refunds(
 @router.post("", response_model=RefundResult)
 async def create_refund(
     payload: RefundRequest,
-    deps: ERPDeps = Depends(get_erp_deps),
+    deps: SupportDeps = Depends(get_support_deps),
     order_service: OrderService = Depends(get_order_service),
     refund_service: RefundService = Depends(get_refund_service),
 ):
@@ -55,7 +55,7 @@ async def create_refund(
 @router.post("/{refund_id}/approve", response_model=RefundResult)
 async def approve_refund(
     refund_id: str,
-    deps: ERPDeps = Depends(get_erp_deps),
+    deps: SupportDeps = Depends(get_support_deps),
     refund_service: RefundService = Depends(get_refund_service),
 ):
     if not deps.is_manager:
@@ -70,7 +70,7 @@ async def approve_refund(
 async def reject_refund(
     refund_id: str,
     payload: RefundRejectRequest,
-    deps: ERPDeps = Depends(get_erp_deps),
+    deps: SupportDeps = Depends(get_support_deps),
     refund_service: RefundService = Depends(get_refund_service),
 ):
     if not deps.is_manager:

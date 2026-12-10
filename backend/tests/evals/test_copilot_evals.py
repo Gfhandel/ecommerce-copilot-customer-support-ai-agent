@@ -16,7 +16,7 @@ import app.modules.auth.dependencies as auth_deps_module
 import app.modules.auth.service as auth_service_module
 from app.modules.auth.models import User
 from app.modules.auth.utils import create_url_safe_token, generate_passwd_hash
-from app.modules.copilot.agent import erp_copilot_agent
+from app.modules.copilot.agent import support_copilot_agent
 from app.modules.support.classifier import ticket_classifier_agent
 from app.modules.knowledge_base.ingestion import ingest_document_atomic
 from app.modules.knowledge_base.models import KBActiveVersion, KBChunk, KBDocument
@@ -510,7 +510,7 @@ async def test_10_copilot_chat_sync_with_test_model():
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as client:
         cust_headers = await _login_headers(client, "alice@techcorp.io")
-        with erp_copilot_agent.override(model=TestModel(call_tools=[])):
+        with support_copilot_agent.override(model=TestModel(call_tools=[])):
             resp = await client.post(
                 "/api/copilot/chat/sync",
                 json={"message": "Hello, I need help with my order."},

@@ -6,18 +6,18 @@ from pydantic_ai.toolsets import FunctionToolset
 
 from app.core.config import settings
 from app.core.database import get_session
-from app.core.deps import ERPDeps
+from app.core.deps import SupportDeps
 from app.core.exceptions import RBACPermissionDenied
 from app.modules.orders.enums import OrderStatus
 from app.modules.orders.repository import OrderRepository
 from app.modules.orders.service import OrderService
 
 
-orders_toolset = FunctionToolset[ERPDeps]()
+orders_toolset = FunctionToolset[SupportDeps]()
 
 
 @orders_toolset.tool
-async def lookup_order(ctx: RunContext[ERPDeps], order_id: str) -> dict:
+async def lookup_order(ctx: RunContext[SupportDeps], order_id: str) -> dict:
     """Look up an existing customer order, purchased items, and shipping tracking details.
 
     Args:
@@ -56,7 +56,7 @@ async def lookup_order(ctx: RunContext[ERPDeps], order_id: str) -> dict:
 
 @orders_toolset.tool
 async def lookup_customer_orders(
-    ctx: RunContext[ERPDeps],
+    ctx: RunContext[SupportDeps],
     customer_id: Optional[str] = None,
 ) -> list:
     """List recent orders.
@@ -77,7 +77,7 @@ async def lookup_customer_orders(
 
 @orders_toolset.tool
 async def update_order_status(
-    ctx: RunContext[ERPDeps],
+    ctx: RunContext[SupportDeps],
     order_id: str,
     status: OrderStatus,
 ) -> dict:
@@ -98,7 +98,7 @@ async def update_order_status(
 
 @orders_toolset.tool
 async def bulk_update_order_status(
-    ctx: RunContext[ERPDeps],
+    ctx: RunContext[SupportDeps],
     new_status: OrderStatus,
     order_ids: Optional[List[str]] = None,
     filter_status: Optional[OrderStatus] = None,

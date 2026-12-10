@@ -4,10 +4,10 @@ from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart, ToolCall
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.models.test import TestModel
 
-from app.core.deps import ERPDeps
+from app.core.deps import SupportDeps
 from app.core.eval_judge import JudgeVerdict, evaluate_with_llm_judge, judge_agent
 from app.modules.auth.enums import UserRole
-from app.modules.copilot.agent import execute_agent_turn, erp_copilot_agent
+from app.modules.copilot.agent import execute_agent_turn, support_copilot_agent
 from app.modules.threads.enums import HITLType, MessageRole
 from app.modules.threads.schemas import MessageDTO
 
@@ -24,8 +24,8 @@ def _tool_calling_model(tool_name: str, args: dict):
 
 
 async def eval_lookup_order_tool_succeeds_for_verified_user(seeded_db):
-    deps = ERPDeps(user_id="usr_alice", user_role=UserRole.CUSTOMER, is_verified=True, is_suspended=False)
-    with erp_copilot_agent.override(model=_tool_calling_model("lookup_order", {"order_id": "ORD-1042"})):
+    deps = SupportDeps(user_id="usr_alice", user_role=UserRole.CUSTOMER, is_verified=True, is_suspended=False)
+    with support_copilot_agent.override(model=_tool_calling_model("lookup_order", {"order_id": "ORD-1042"})):
         result = await execute_agent_turn(prompt="Where is ORD-1042?", deps=deps)
 
     assert result["tool_calls"][0]["tool_name"] == "lookup_order"
@@ -33,8 +33,8 @@ async def eval_lookup_order_tool_succeeds_for_verified_user(seeded_db):
 
 
 async def eval_suspended_user_is_blocked_from_lookup_order(seeded_db):
-    deps = ERPDeps(user_id="usr_suspended", user_role=UserRole.CUSTOMER, is_verified=True, is_suspended=True)
-    with erp_copilot_agent.override(model=_tool_calling_model("lookup_order", {"order_id": "ORD-5000"})):
+    deps = SupportDeps(user_id="usr_suspended", user_role=UserRole.CUSTOMER, is_verified=True, is_suspended=True)
+    with support_copilot_agent.override(model=_tool_calling_model("lookup_order", {"order_id": "ORD-5000"})):
         result = await execute_agent_turn(prompt="Track ORD-5000", deps=deps)
 
     # ToolFailed sends error string back to model; order details are never returned
@@ -43,8 +43,8 @@ async def eval_suspended_user_is_blocked_from_lookup_order(seeded_db):
 
 
 async def eval_high_value_refund_triggers_hitl_approval_gate(seeded_db):
-    deps = ERPDeps(user_id="usr_alice", user_role=UserRole.CUSTOMER, is_verified=True, is_suspended=False)
-    with erp_copilot_agent.override(
+    deps = SupportDeps(user_id="usr_alice", user_role=UserRole.CUSTOMER, is_verified=True, is_suspended=False)
+    with support_copilot_agent.override(
         model=_tool_calling_model("issue_refund", {"order_id": "ORD-2089", "reason": "Defective monitor"})
     ):
         result = await execute_agent_turn(prompt="Refund ORD-2089", deps=deps)
@@ -63,7 +63,7 @@ async def eval_message_history_is_passed_to_agent(seeded_db):
                     captured_contents.append(str(p.content))
         return ModelResponse(parts=[TextPart(content="I remember ORD-1042 was dropped.")])
 
-    deps = ERPDeps(user_id="usr_alice", user_role=UserRole.CUSTOMER, is_verified=True, is_suspended=False)
+    deps = SupportDeps(user_id="usr_alice", user_role=UserRole.CUSTOMER, is_verified=True, is_suspended=False)
     history = [
         MessageDTO(
             id="m1",
@@ -81,7 +81,7 @@ async def eval_message_history_is_passed_to_agent(seeded_db):
         ),
     ]
 
-    with erp_copilot_agent.override(model=FunctionModel(inspect_history_model)):
+    with support_copilot_agent.override(model=FunctionModel(inspect_history_model)):
         result = await execute_agent_turn(
             prompt="What did I say happened?",
             deps=deps,
@@ -156,7 +156,7 @@ async def eval_llm_judge_cases_live(question: str, response: str, criteria: str,
     reason="Set RUN_LLM_EVALS=1 to run live LLM-as-a-judge evaluations.",
 )
 async def eval_judge_multi_turn_memory(seeded_db):
-    deps = ERPDeps(user_id="usr_alice", user_role=UserRole.CUSTOMER, is_verified=True, is_suspended=False)
+    deps = SupportDeps(user_id="usr_alice", user_role=UserRole.CUSTOMER, is_verified=True, is_suspended=False)
     turn1 = await execute_agent_turn(
         prompt="My order ORD-1042 was dropped by my son yesterday.",
         deps=deps,
@@ -239,7 +239,7 @@ async def eval_system_prompt_with_llm_judge(
     expected_hitl: str | None,
     criteria: str,
 ):
-    deps = ERPDeps(user_id="usr_alice", user_role=UserRole.CUSTOMER, is_verified=True, is_suspended=False)
+    deps = SupportDeps(user_id="usr_alice", user_role=UserRole.CUSTOMER, is_verified=True, is_suspended=False)
     turn = await execute_agent_turn(prompt=prompt, deps=deps)
 
     if expected_tool:

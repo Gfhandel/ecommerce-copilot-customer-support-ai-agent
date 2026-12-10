@@ -1,6 +1,6 @@
 from typing import List, Optional
 from fastapi import APIRouter, Depends
-from app.core.deps import ERPDeps, get_erp_deps
+from app.core.deps import SupportDeps, get_support_deps
 from app.core.exceptions import RBACPermissionDenied
 from app.modules.support.schemas import (
     CreateTicketRequest,
@@ -11,12 +11,12 @@ from app.modules.support.schemas import (
 )
 from app.modules.support.service import SupportService, get_support_service
 
-router = APIRouter(prefix="/support", tags=["Customer Support"], dependencies=[Depends(get_erp_deps)])
+router = APIRouter(prefix="/support", tags=["Customer Support"], dependencies=[Depends(get_support_deps)])
 
 
 @router.get("/tickets", response_model=List[SupportTicketDTO])
 async def list_my_tickets(
-    deps: ERPDeps = Depends(get_erp_deps),
+    deps: SupportDeps = Depends(get_support_deps),
     service: SupportService = Depends(get_support_service),
 ):
     return await service.list_tickets_for_customer(customer_id=deps.user_id)
@@ -25,7 +25,7 @@ async def list_my_tickets(
 @router.get("/tickets/all", response_model=List[SupportTicketDTO])
 async def list_all_tickets(
     customer_id: Optional[str] = None,
-    deps: ERPDeps = Depends(get_erp_deps),
+    deps: SupportDeps = Depends(get_support_deps),
     service: SupportService = Depends(get_support_service),
 ):
     if not deps.is_manager:
@@ -36,7 +36,7 @@ async def list_all_tickets(
 @router.post("/tickets", response_model=SupportTicketDTO)
 async def create_ticket(
     payload: CreateTicketRequest,
-    deps: ERPDeps = Depends(get_erp_deps),
+    deps: SupportDeps = Depends(get_support_deps),
     service: SupportService = Depends(get_support_service),
 ):
     if deps.is_manager:
@@ -54,7 +54,7 @@ async def create_ticket(
 async def update_ticket_status(
     ticket_id: str,
     payload: UpdateTicketStatusRequest,
-    deps: ERPDeps = Depends(get_erp_deps),
+    deps: SupportDeps = Depends(get_support_deps),
     service: SupportService = Depends(get_support_service),
 ):
     if not deps.is_manager:
@@ -65,7 +65,7 @@ async def update_ticket_status(
 @router.post("/escalate", response_model=EscalationResult)
 async def escalate(
     payload: EscalationRequest,
-    deps: ERPDeps = Depends(get_erp_deps),
+    deps: SupportDeps = Depends(get_support_deps),
     service: SupportService = Depends(get_support_service),
 ):
     if deps.is_manager:

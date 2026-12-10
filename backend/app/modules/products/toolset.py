@@ -3,15 +3,15 @@ from pydantic_ai.exceptions import ToolFailed
 from pydantic_ai.toolsets import FunctionToolset
 
 from app.core.database import get_session
-from app.core.deps import ERPDeps
+from app.core.deps import SupportDeps
 from app.modules.products.repository import ProductRepository
 from app.modules.products.service import ProductService
 
-products_toolset = FunctionToolset[ERPDeps]()
+products_toolset = FunctionToolset[SupportDeps]()
 
 
 @products_toolset.tool
-async def lookup_product(ctx: RunContext[ERPDeps], product_id: str) -> dict:
+async def lookup_product(ctx: RunContext[SupportDeps], product_id: str) -> dict:
     """Look up an e-commerce product's details, price, and stock availability."""
     try:
         async with get_session() as session:
@@ -23,7 +23,7 @@ async def lookup_product(ctx: RunContext[ERPDeps], product_id: str) -> dict:
 
 
 @products_toolset.tool
-async def list_store_products(ctx: RunContext[ERPDeps]) -> list:
+async def list_store_products(ctx: RunContext[SupportDeps]) -> list:
     """List available products in the authenticated store."""
     async with get_session() as session:
         svc = ProductService(ProductRepository(session))

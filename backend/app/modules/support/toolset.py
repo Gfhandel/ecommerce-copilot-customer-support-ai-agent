@@ -4,19 +4,19 @@ from pydantic_ai.exceptions import CallDeferred, ToolFailed
 from pydantic_ai.toolsets import FunctionToolset
 
 from app.core.database import get_session
-from app.core.deps import ERPDeps
+from app.core.deps import SupportDeps
 from app.modules.copilot.enums import DeferredWidget
 from app.modules.support.enums import TicketCategory, TicketStatus, TicketUrgency
 from app.modules.support.repository import SupportTicketRepository
 from app.modules.support.service import SupportService
 
 
-support_toolset = FunctionToolset[ERPDeps]()
+support_toolset = FunctionToolset[SupportDeps]()
 
 
 @support_toolset.tool
 async def create_support_ticket(
-    ctx: RunContext[ERPDeps],
+    ctx: RunContext[SupportDeps],
     subject: str,
     description: str,
     category: TicketCategory,
@@ -49,7 +49,7 @@ async def create_support_ticket(
 
 @support_toolset.tool
 async def list_support_tickets(
-    ctx: RunContext[ERPDeps],
+    ctx: RunContext[SupportDeps],
     status: Optional[TicketStatus] = None,
 ) -> List[dict]:
     """List support tickets, optionally filtered by status.
@@ -65,7 +65,7 @@ async def list_support_tickets(
 
 @support_toolset.tool
 async def update_ticket_status(
-    ctx: RunContext[ERPDeps],
+    ctx: RunContext[SupportDeps],
     ticket_id: str,
     status: TicketStatus = TicketStatus.RESOLVED,
 ) -> dict:
@@ -86,7 +86,7 @@ async def update_ticket_status(
 
 @support_toolset.tool
 async def request_human_escalation(
-    ctx: RunContext[ERPDeps],
+    ctx: RunContext[SupportDeps],
     reason: str,
     urgency: TicketUrgency = TicketUrgency.HIGH,
     ticket_id: Optional[str] = None,
@@ -120,7 +120,7 @@ async def request_human_escalation(
 
 @support_toolset.tool
 async def request_refund_details_form(
-    ctx: RunContext[ERPDeps],
+    ctx: RunContext[SupportDeps],
     order_id: str,
     fields: Optional[List[str]] = None,
 ) -> dict:

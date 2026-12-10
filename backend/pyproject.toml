@@ -3,7 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "customer-support-erp-copilot"
+name = "ecommerce-support-copilot"
 version = "0.1.0"
 description = "Feature-First Modular FastAPI + Pydantic AI Copilot"
 readme = "README.md"

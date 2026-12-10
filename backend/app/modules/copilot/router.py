@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import StreamingResponse
 from pydantic_ai.exceptions import ModelAPIError, ModelHTTPError, ModelUnavailableError
 
-from app.core.deps import ERPDeps, get_erp_deps
+from app.core.deps import SupportDeps, get_support_deps
 from app.modules.copilot import agent
 from app.modules.copilot.guardrails import (
     filter_output_guardrails,
@@ -22,7 +22,7 @@ from app.modules.threads.enums import HITLStatus, MessageRole, ToolExecutionStat
 from app.modules.threads.schemas import HITLActionDTO, ToolExecutionBadgeDTO
 from app.modules.threads.service import ThreadService, get_thread_service
 
-router = APIRouter(prefix="/copilot", tags=["Copilot"], dependencies=[Depends(get_erp_deps)])
+router = APIRouter(prefix="/copilot", tags=["Copilot"], dependencies=[Depends(get_support_deps)])
 logger = logging.getLogger(__name__)
 
 
@@ -75,7 +75,7 @@ def _format_sse(event: SSEEventType, **data: Any) -> str:
 @router.post("/chat/stream")
 async def chat_stream(
     payload: ChatRequest,
-    deps: ERPDeps = Depends(get_erp_deps),
+    deps: SupportDeps = Depends(get_support_deps),
     thread_service: ThreadService = Depends(get_thread_service),
 ):
     """Server-Sent Events (SSE) streaming endpoint for live token streaming and GenUI tool events."""
@@ -155,7 +155,7 @@ async def chat_stream(
 @router.post("/chat/sync", response_model=ChatResponseDTO)
 async def chat_sync(
     payload: ChatRequest,
-    deps: ERPDeps = Depends(get_erp_deps),
+    deps: SupportDeps = Depends(get_support_deps),
     thread_service: ThreadService = Depends(get_thread_service),
 ):
     """Synchronous JSON endpoint for a single chat turn."""
@@ -218,7 +218,7 @@ async def chat_sync(
 @router.post("/resume", response_model=ChatResponseDTO)
 async def resume_chat(
     payload: ResumeRequest,
-    deps: ERPDeps = Depends(get_erp_deps),
+    deps: SupportDeps = Depends(get_support_deps),
     thread_service: ThreadService = Depends(get_thread_service),
 ):
     """Resume a paused conversation following an ApprovalRequired decision or CallDeferred form submission."""

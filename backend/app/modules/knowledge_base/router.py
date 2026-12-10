@@ -2,7 +2,7 @@ from pathlib import Path
 from typing import List, Optional
 from fastapi import APIRouter, Depends, File, Form, UploadFile
 
-from app.core.deps import ERPDeps, get_erp_deps
+from app.core.deps import SupportDeps, get_support_deps
 from app.core.exceptions import RBACPermissionDenied
 from app.modules.knowledge_base.schemas import (
     DocumentUploadRequest,
@@ -13,13 +13,13 @@ from app.modules.knowledge_base.schemas import (
 from app.modules.knowledge_base.service import KnowledgeBaseService, get_kb_service
 from app.modules.knowledge_base.utils import extract_text_from_upload, slugify_document_id
 
-router = APIRouter(prefix="/documents", tags=["Knowledge Base"], dependencies=[Depends(get_erp_deps)])
+router = APIRouter(prefix="/documents", tags=["Knowledge Base"], dependencies=[Depends(get_support_deps)])
 
 
 @router.post("/upload", response_model=DocumentUploadResponse)
 async def upload_document(
     payload: DocumentUploadRequest,
-    deps: ERPDeps = Depends(get_erp_deps),
+    deps: SupportDeps = Depends(get_support_deps),
     service: KnowledgeBaseService = Depends(get_kb_service),
 ):
     if not deps.is_manager:
@@ -37,7 +37,7 @@ async def upload_document_file(
     file: UploadFile = File(...),
     title: Optional[str] = Form(default=None),
     document_id: Optional[str] = Form(default=None),
-    deps: ERPDeps = Depends(get_erp_deps),
+    deps: SupportDeps = Depends(get_support_deps),
     service: KnowledgeBaseService = Depends(get_kb_service),
 ):
     if not deps.is_manager:
@@ -59,7 +59,7 @@ async def upload_document_file(
 
 @router.get("", response_model=List[KnowledgeDocDTO])
 async def list_documents(
-    deps: ERPDeps = Depends(get_erp_deps),
+    deps: SupportDeps = Depends(get_support_deps),
     service: KnowledgeBaseService = Depends(get_kb_service),
 ):
     return await service.list_documents()
@@ -68,7 +68,7 @@ async def list_documents(
 @router.get("/search", response_model=List[SearchChunkDTO])
 async def search_documents(
     query: str,
-    deps: ERPDeps = Depends(get_erp_deps),
+    deps: SupportDeps = Depends(get_support_deps),
     service: KnowledgeBaseService = Depends(get_kb_service),
 ):
     return await service.search(query=query, top_k=5)

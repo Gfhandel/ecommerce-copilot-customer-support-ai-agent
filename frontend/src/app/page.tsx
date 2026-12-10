@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Bot, ShieldCheck, LogOut, Plus, Loader2 } from "lucide-react";
 
 function getOrCreateUserThreadId(userId: string): string {
-  const key = `erp_thread_${userId}`;
+  const key = `ecommerce_thread_${userId}`;
   const existing = typeof window !== "undefined" ? localStorage.getItem(key) : null;
   if (existing) return existing;
   const created =
@@ -90,7 +90,7 @@ export default function Home() {
       typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
         ? crypto.randomUUID()
         : `th_${currentUser.id}_${Date.now()}`;
-    localStorage.setItem(`erp_thread_${currentUser.id}`, nextId);
+    localStorage.setItem(`ecommerce_thread_${currentUser.id}`, nextId);
     setThreadId(nextId);
     setIsEscalated(false);
     setEscalatedTicketId(undefined);
@@ -113,7 +113,7 @@ export default function Home() {
 
   return (
     <div className="flex h-screen w-full overflow-hidden bg-background">
-      {/* Left Sidebar: Account Context & ERP Queries */}
+      {/* Left Sidebar: Account Context */}
       <CustomerContextSidebar
         currentUser={currentUser}
         onOpenUploadModal={() => setIsUploadModalOpen(true)}

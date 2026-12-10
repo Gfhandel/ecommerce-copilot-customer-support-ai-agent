@@ -9,7 +9,7 @@ from app.modules.auth.enums import UserRole
 
 
 @dataclass
-class ERPDeps:
+class SupportDeps:
     """Dependency context injected into all Pydantic AI agent tool runs."""
     user_id: str
     user_role: UserRole
@@ -54,10 +54,10 @@ def _get_verified_access_token():
     return AccessTokenBearer()
 
 
-async def get_erp_deps(
+async def get_support_deps(
     token_details: dict = Depends(_get_verified_access_token()),
     db: AsyncSession = Depends(get_db),
-) -> ERPDeps:
+) -> SupportDeps:
     """FastAPI request dependency extracting verified user context from the Bearer JWT and DB."""
     from app.modules.auth.repository import AuthRepository
 
@@ -72,7 +72,7 @@ async def get_erp_deps(
     if user is None:
         raise InvalidTokenError("User account not found.")
 
-    return ERPDeps(
+    return SupportDeps(
         user_id=user_id,
         user_role=parse_role(role_str),
         is_verified=user.is_verified,

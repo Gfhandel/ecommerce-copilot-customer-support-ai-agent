@@ -1,18 +1,18 @@
-# Mini ERP & Customer Support AI Copilot
+# Mini E-Commerce & Customer Support AI Copilot
 
-A compact, production-patterned **ERP & Customer Support AI Copilot** built with a **feature-first (vertical slice) modular FastAPI backend** and a **Next.js 15+ + shadcn/ui + Tailwind CSS frontend**.
+A compact, production-patterned **E-Commerce & Customer Support AI Copilot** built with a **feature-first (vertical slice) modular FastAPI backend** and a **Next.js 15+ + shadcn/ui + Tailwind CSS frontend**.
 
 ---
 
 ## 🌟 Six Core Agentic Capabilities
 
-1. **Feature-First Vertical Slices**: Self-contained business modules (`invoices`, `orders`, `knowledge_base`, `support`, `threads`, `copilot`) each owning schemas, services, HTTP routes, and a composable `FunctionToolset[ERPDeps]`.
+1. **Feature-First Vertical Slices**: Self-contained business modules (`invoices`, `orders`, `knowledge_base`, `support`, `threads`, `copilot`) each owning schemas, services, HTTP routes, and a composable `FunctionToolset[SupportDeps]`.
 2. **Hybrid RAG & Atomic Version Swaps**: Vector Cosine + BM25 Reciprocal Rank Fusion (RRF) using local zero-cost CPU embeddings (`BAAI/bge-small-en-v1.5` via `fastembed`), with SHA-256 chunk caching and zero-downtime version swaps.
 3. **Dual-Pattern Human-in-the-Loop (HITL)**:
    * **`ApprovalRequired` Gate**: Triggers for refunds $> \$100.00$ requiring manager role, supporting **Approve**, **Edit Amount** (`override_args`), and **Deny**.
    * **`CallDeferred` Dynamic Forms**: Prompts dynamic frontend return claim forms when the agent requires structured customer input.
 4. **Infinite History & Cursor Pagination**: Reverse cursor scrollback (`before_id` pagination) via `IntersectionObserver` that locks scroll height with zero scroll jumping, while cleanly separating UI display messages from raw Pydantic AI checkpoints.
-5. **Guardrails, Isolation & Model Resilience**: Injects `ERPDeps(tenant_id, user_id, user_role)` from authenticated headers, rejects prompt injections, filters cross-tenant leaks, and supports model fallbacks (`gemini-2.5-flash` $\to$ `groq:llama-3.3-70b` $\to$ zero-cost local test mock).
+5. **Guardrails, Isolation & Model Resilience**: Injects `SupportDeps(tenant_id, user_id, user_role)` from authenticated headers, rejects prompt injections, filters cross-tenant leaks, and supports model fallbacks (`gemini-2.5-flash` $\to$ `groq:llama-3.3-70b` $\to$ zero-cost local test mock).
 6. **Systematic Evals Suite (`pydantic-evals`)**: 15 golden automated benchmark cases testing Groundedness, Trajectory, HITL gating, and Security.
 
 ---
@@ -22,7 +22,7 @@ A compact, production-patterned **ERP & Customer Support AI Copilot** built with
 ```mermaid
 flowchart TD
     subgraph Client ["Frontend (Next.js 15 + shadcn/ui + Tailwind CSS)"]
-        UI["Support & ERP Workspace (/)"]
+        UI["Support & E-Commerce Workspace (/)"]
         Sidebar["Customer Context Sidebar & Persona Switcher"]
         Thread["ChatThread (Infinite Scrollback + SSE Streaming)"]
         GenUI["GenUI Cards (InvoiceCard, OrderCard, RefundApprovalCard, RefundDetailsForm)"]
@@ -40,7 +40,7 @@ flowchart TD
         
         Agent["Pydantic AI Copilot Agent"]
         Guard["Input/Output Guardrails"]
-        Deps["ERPDeps Context"]
+        Deps["SupportDeps Context"]
         
         StreamAPI --> Guard --> Agent
         ResumeAPI --> Agent
@@ -109,7 +109,7 @@ npm install
 # Run dev server
 npm run dev
 ```
-* Customer Support & ERP Workspace: `http://localhost:3000`
+* Customer Support & E-Commerce Workspace: `http://localhost:3000`
 
 ---
 
@@ -142,7 +142,7 @@ The Customer Context Sidebar includes an instant **Persona Switcher**:
 The evaluation suite validates the 15 golden cases:
 ```bash
 cd backend
-.\.venv\Scripts\pytest.exe tests/evals/test_erp_evals.py -v
+.\.venv\Scripts\pytest.exe tests/evals/test_copilot_evals.py -v
 ```
 
 ### Verified Test Cases:
@@ -174,10 +174,10 @@ customer-support/
 │   │   ├── core/                            # Shared cross-cutting concerns
 │   │   │   ├── config.py                    # Environment settings
 │   │   │   ├── database.py                  # Multi-tenant in-memory / SQLite store
-│   │   │   ├── deps.py                      # ERPDeps(tenant_id, user_id, user_role)
+│   │   │   ├── deps.py                      # SupportDeps(tenant_id, user_id, user_role)
 │   │   │   └── exceptions.py                # Global exception handlers
 │   │   └── modules/                         # Vertical slice feature modules
-│   │       ├── invoices/                    # ERP Invoices & Refunds (HITL gate)
+│   │       ├── invoices/                    # E-Commerce Invoices & Refunds (HITL gate)
 │   │       ├── orders/                      # Customer Orders & Tracking
 │   │       ├── knowledge_base/              # Hybrid RAG & Atomic Re-indexing
 │   │       ├── support/                     # Tickets, Escalation & CallDeferred Forms
@@ -185,7 +185,7 @@ customer-support/
 │   │       └── copilot/                     # Orchestration, Guardrails & AG-UI SSE
 │   ├── tests/
 │   │   └── evals/
-│   │       └── test_erp_evals.py            # 15 Golden Eval Cases
+│   │       └── test_copilot_evals.py            # 15 Golden Eval Cases
 │   ├── pyproject.toml
 │   └── requirements.txt
 ├── frontend/
@@ -205,5 +205,6 @@ customer-support/
 ├── docker-compose.yml
 └── README.md
 ```
-#   e c o m m e r c e - c o p i l o t - c u s t o m e r - s u p p o r t - a g e n t  
+#   e c o m m e r c e - c o p i l o t - c u s t o m e r - s u p p o r t - a g e n t 
+ 
  

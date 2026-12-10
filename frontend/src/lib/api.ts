@@ -16,8 +16,8 @@ import {
 } from "./types";
 
 const API_BASE = "/api/backend";
-const ACCESS_TOKEN_KEY = "erp_access_token";
-const REFRESH_TOKEN_KEY = "erp_refresh_token";
+const ACCESS_TOKEN_KEY = "ecommerce_access_token";
+const REFRESH_TOKEN_KEY = "ecommerce_refresh_token";
 
 export class UnauthorizedError extends Error {
   constructor(message = "Session expired. Please sign in again.") {

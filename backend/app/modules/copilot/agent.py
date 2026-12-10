@@ -12,7 +12,7 @@ from pydantic_ai.messages import (
 
 from app.core.config import settings
 from app.core.database import get_session
-from app.core.deps import ERPDeps
+from app.core.deps import SupportDeps
 from app.modules.copilot.enums import ToolName
 from app.modules.copilot.schemas import (
     ApprovalDecision,
@@ -32,12 +32,12 @@ from app.modules.support.toolset import support_toolset
 from app.modules.copilot.system_prompt import SYSTEM_PROMPT
 
 
-def create_agent() -> Agent[ERPDeps, Union[str, DeferredToolRequests]]:
+def create_agent() -> Agent[SupportDeps, Union[str, DeferredToolRequests]]:
     """Build the Pydantic AI agent with all e-commerce domain toolsets attached."""
     # Allow both normal text replies (str) and paused HITL gates (DeferredToolRequests)
     return Agent(
         settings.active_model,
-        deps_type=ERPDeps,
+        deps_type=SupportDeps,
         output_type=[str, DeferredToolRequests],
         system_prompt=SYSTEM_PROMPT,
         toolsets=[
@@ -49,7 +49,7 @@ def create_agent() -> Agent[ERPDeps, Union[str, DeferredToolRequests]]:
         ],
     )
 
-erp_copilot_agent = create_agent()
+support_copilot_agent = create_agent()
 
 def _extract_tool_calls(messages: Sequence[ModelMessage]) -> List[Dict[str, Any]]:
     """Build UI tool-badge records by pairing each tool call with its return output."""
@@ -122,7 +122,7 @@ def _build_hitl_pause(
 
 async def _handle_pre_approved_refund(
     decision: ApprovalDecision,
-    deps: ERPDeps,
+    deps: SupportDeps,
 ) -> Dict[str, Any]:
     """Execute an order refund after a manager approves it via POST /copilot/resume."""
     deps.assert_active_verified_account("issue refunds")
@@ -171,7 +171,7 @@ async def _handle_pre_approved_refund(
 
 async def _handle_deferred_form(
     form_data: FormSubmission,
-    deps: ERPDeps,
+    deps: SupportDeps,
 ) -> Dict[str, Any]:
     """Confirm and record a customer's return form submitted via POST /copilot/resume."""
     if not form_data.data:
@@ -224,7 +224,7 @@ def _build_message_history(history: Optional[Sequence[MessageDTO]]) -> List[Mode
 
 async def execute_agent_turn(
     prompt: str,
-    deps: ERPDeps,
+    deps: SupportDeps,
     pre_approved_action: Optional[ApprovalDecision] = None,
     form_data: Optional[FormSubmission] = None,
     message_history: Optional[Sequence[MessageDTO]] = None,
@@ -235,7 +235,7 @@ async def execute_agent_turn(
     if form_data is not None:
         return await _handle_deferred_form(form_data, deps)
 
-    result = await erp_copilot_agent.run(
+    result = await support_copilot_agent.run(
         prompt,
         deps=deps,
         message_history=_build_message_history(message_history),

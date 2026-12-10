@@ -1,15 +1,15 @@
 from typing import List, Optional
 from fastapi import APIRouter, Depends, Query
-from app.core.deps import ERPDeps, get_erp_deps
+from app.core.deps import SupportDeps, get_support_deps
 from app.modules.threads.schemas import PaginatedMessagesResponse, ThreadSummaryDTO
 from app.modules.threads.service import ThreadService, get_thread_service
 
-router = APIRouter(prefix="/threads", tags=["Chat Threads"], dependencies=[Depends(get_erp_deps)])
+router = APIRouter(prefix="/threads", tags=["Chat Threads"], dependencies=[Depends(get_support_deps)])
 
 
 @router.get("", response_model=List[ThreadSummaryDTO])
 async def list_threads(
-    deps: ERPDeps = Depends(get_erp_deps),
+    deps: SupportDeps = Depends(get_support_deps),
     service: ThreadService = Depends(get_thread_service),
 ):
     return await service.list_threads_for_user(
@@ -22,7 +22,7 @@ async def get_messages(
     thread_id: str,
     before_id: Optional[str] = Query(None, description="Cursor message ID to fetch older messages before"),
     limit: int = Query(30, ge=1, le=100, description="Page size limit"),
-    deps: ERPDeps = Depends(get_erp_deps),
+    deps: SupportDeps = Depends(get_support_deps),
     service: ThreadService = Depends(get_thread_service),
 ):
     await service.assert_thread_access(

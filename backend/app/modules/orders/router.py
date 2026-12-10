@@ -1,19 +1,19 @@
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status
-from app.core.deps import ERPDeps, get_erp_deps
+from app.core.deps import SupportDeps, get_support_deps
 from app.core.exceptions import RBACPermissionDenied
 from app.modules.orders.schemas import OrderDTO, OrderTrackingDTO, UpdateOrderStatusRequest
 from app.modules.orders.service import OrderService, get_order_service
 from app.modules.refunds.schemas import RefundRequest, RefundResult
 from app.modules.refunds.service import RefundService, get_refund_service
 
-router = APIRouter(prefix="/orders", tags=["Orders"], dependencies=[Depends(get_erp_deps)])
+router = APIRouter(prefix="/orders", tags=["Orders"], dependencies=[Depends(get_support_deps)])
 
 
 @router.get("", response_model=List[OrderDTO])
 async def list_orders(
     customer_id: Optional[str] = None,
-    deps: ERPDeps = Depends(get_erp_deps),
+    deps: SupportDeps = Depends(get_support_deps),
     service: OrderService = Depends(get_order_service),
 ):
     target_customer = deps.resolve_customer_scope(customer_id)
@@ -23,7 +23,7 @@ async def list_orders(
 @router.get("/{order_id}", response_model=OrderDTO)
 async def get_order(
     order_id: str,
-    deps: ERPDeps = Depends(get_erp_deps),
+    deps: SupportDeps = Depends(get_support_deps),
     service: OrderService = Depends(get_order_service),
 ):
     order = await service.get_order_by_id(order_id=order_id)
@@ -35,7 +35,7 @@ async def get_order(
 @router.get("/{order_id}/tracking", response_model=OrderTrackingDTO)
 async def get_order_tracking(
     order_id: str,
-    deps: ERPDeps = Depends(get_erp_deps),
+    deps: SupportDeps = Depends(get_support_deps),
     service: OrderService = Depends(get_order_service),
 ):
     deps.assert_active_verified_account("track orders")
@@ -49,7 +49,7 @@ async def get_order_tracking(
 async def refund_order(
     order_id: str,
     payload: RefundRequest,
-    deps: ERPDeps = Depends(get_erp_deps),
+    deps: SupportDeps = Depends(get_support_deps),
     order_service: OrderService = Depends(get_order_service),
     refund_service: RefundService = Depends(get_refund_service),
 ):
@@ -69,7 +69,7 @@ async def refund_order(
 async def update_order_status(
     order_id: str,
     payload: UpdateOrderStatusRequest,
-    deps: ERPDeps = Depends(get_erp_deps),
+    deps: SupportDeps = Depends(get_support_deps),
     service: OrderService = Depends(get_order_service),
 ):
     if not deps.is_manager:
@@ -80,7 +80,7 @@ async def update_order_status(
 @router.post("/{order_id}/advance", response_model=OrderDTO)
 async def advance_order_status(
     order_id: str,
-    deps: ERPDeps = Depends(get_erp_deps),
+    deps: SupportDeps = Depends(get_support_deps),
     service: OrderService = Depends(get_order_service),
 ):
     if not deps.is_manager:
