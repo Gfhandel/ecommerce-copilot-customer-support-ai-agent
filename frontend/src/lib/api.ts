@@ -54,7 +54,11 @@ async function extractErrorMessage(res: Response, fallback: string): Promise<str
   try {
     const data = await res.json();
     if (typeof data?.detail === "string") return data.detail;
-    if (Array.isArray(data?.detail) && data.detail[0]?.msg) return data.detail[0].msg;
+    if (Array.isArray(data?.detail) && data.detail[0]?.msg) {
+      const first = data.detail[0];
+      const field = Array.isArray(first.loc) ? first.loc[first.loc.length - 1] : null;
+      return field ? `${field}: ${first.msg}` : first.msg;
+    }
     if (typeof data?.message === "string") return data.message;
   } catch {
     // ignore JSON parse failure
@@ -91,7 +95,7 @@ async function refreshAccessToken(): Promise<string | null> {
 async function authFetch(path: string, init: RequestInit = {}): Promise<Response> {
   const token = getAccessToken();
   const headers = new Headers(init.headers || {});
-  if (!headers.has("Content-Type") && init.body) {
+  if (!headers.has("Content-Type") && init.body && !(init.body instanceof FormData)) {
     headers.set("Content-Type", "application/json");
   }
   if (token) {
@@ -273,6 +277,25 @@ export async function uploadDocument(title: string, content: string) {
   if (!res.ok) {
     throw new Error(await extractErrorMessage(res, "Document ingestion failed"));
   }
+  return res.json();
+}
+
+export async function uploadDocumentFile(file: File, title?: string) {
+  const formData = new FormData();
+  formData.append("file", file);
+  if (title && title.trim()) {
+    formData.append("title", title.trim());
+  }
+
+  const res = await authFetch("/documents/upload-file", {
+    method: "POST",
+    body: formData,
+  });
+
+  if (!res.ok) {
+    throw new Error(await extractErrorMessage(res, "Document file upload failed"));
+  }
+  
   return res.json();
 }
 

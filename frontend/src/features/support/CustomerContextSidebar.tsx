@@ -221,17 +221,19 @@ export function CustomerContextSidebar({
         )}
       </div>
 
-      {/* Footer Action: RAG Document Upload */}
-      <div className="p-3 border-t border-border bg-card/60">
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={onOpenUploadModal}
-          className="w-full text-xs flex items-center justify-center gap-2"
-        >
-          <UploadCloud className="w-3.5 h-3.5 text-primary" /> Ingest Knowledge Base Doc
-        </Button>
-      </div>
+      {/* Footer Action: RAG Document Upload (Managers only) */}
+      {isManager && (
+        <div className="p-3 border-t border-border bg-card/60">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={onOpenUploadModal}
+            className="w-full text-xs flex items-center justify-center gap-2"
+          >
+            <UploadCloud className="w-3.5 h-3.5 text-primary" /> Ingest Knowledge Base Doc
+          </Button>
+        </div>
+      )}
     </aside>
   );
 }

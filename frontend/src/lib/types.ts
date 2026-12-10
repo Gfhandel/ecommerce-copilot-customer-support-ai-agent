@@ -185,6 +185,11 @@ export enum AdminTab {
   TICKETS = "TICKETS",
 }
 
+export enum UploadMode {
+  FILE = "file",
+  TEXT = "text",
+}
+
 export enum TicketCategory {
   GENERAL_SUPPORT = "GENERAL_SUPPORT",
   REFUNDS = "REFUNDS",

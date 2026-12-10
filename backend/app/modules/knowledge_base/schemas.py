@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import Optional
 from pydantic import BaseModel, Field
 
 
@@ -13,8 +14,8 @@ class SearchChunkDTO(BaseModel):
 
 
 class DocumentUploadRequest(BaseModel):
-    document_id: str = Field(..., description="Unique document ID (e.g. doc_refund_policy)")
-    title: str = Field(..., description="Title of the document")
+    document_id: Optional[str] = Field(default=None, description="Optional unique document ID (auto-generated from title if omitted)")
+    title: str = Field(..., min_length=1, description="Title of the document")
     content: str = Field(..., min_length=10, description="Full text content of document")
 
 
