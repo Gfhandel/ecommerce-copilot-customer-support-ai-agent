@@ -1,5 +1,5 @@
 import re
-from typing import Optional
+from typing import List, Optional
 from pydantic_ai import RunContext
 from pydantic_ai.exceptions import ModelRetry, ToolFailed
 from pydantic_ai.toolsets import FunctionToolset
@@ -8,6 +8,7 @@ from app.core.config import settings
 from app.core.database import get_session
 from app.core.deps import ERPDeps
 from app.core.exceptions import RBACPermissionDenied
+from app.modules.orders.enums import OrderStatus
 from app.modules.orders.repository import OrderRepository
 from app.modules.orders.service import OrderService
 
@@ -72,3 +73,49 @@ async def lookup_customer_orders(
         svc = OrderService(OrderRepository(session))
         orders = await svc.list_orders_for_customer(customer_id=target_customer)
         return [o.model_dump() for o in orders]
+
+
+@orders_toolset.tool
+async def update_order_status(
+    ctx: RunContext[ERPDeps],
+    order_id: str,
+    status: OrderStatus,
+) -> dict:
+    """Update a single order's fulfillment/courier status and notify the customer by email.
+
+    Only available to MANAGER/admin users.
+    """
+    if not ctx.deps.is_manager:
+        raise ToolFailed("Manager role required to update order status.")
+    try:
+        async with get_session() as session:
+            svc = OrderService(OrderRepository(session))
+            updated = await svc.update_order_status(order_id=order_id, new_status=status)
+            return updated.model_dump(mode="json")
+    except Exception as exc:
+        raise ToolFailed(f"Could not update order '{order_id}': {exc}") from exc
+
+
+@orders_toolset.tool
+async def bulk_update_order_status(
+    ctx: RunContext[ERPDeps],
+    new_status: OrderStatus,
+    order_ids: Optional[List[str]] = None,
+    filter_status: Optional[OrderStatus] = None,
+) -> dict:
+    """Update multiple orders' fulfillment status in bulk (e.g. deliver all PROCESSING orders) and email customers.
+
+    Only available to MANAGER/admin users.
+    """
+    if not ctx.deps.is_manager:
+        raise ToolFailed("Manager role required to bulk-update order status.")
+    try:
+        async with get_session() as session:
+            svc = OrderService(OrderRepository(session))
+            return await svc.bulk_update_order_status(
+                new_status=new_status,
+                identifiers=order_ids,
+                filter_status=filter_status,
+            )
+    except Exception as exc:
+        raise ToolFailed(f"Could not bulk-update orders: {exc}") from exc

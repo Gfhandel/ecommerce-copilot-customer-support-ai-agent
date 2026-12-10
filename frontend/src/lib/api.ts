@@ -5,6 +5,7 @@ import {
   LoginResponse,
   Message,
   Order,
+  OrderStatus,
   RefundRecord,
   SSEEventType,
   SignupPayload,
@@ -207,6 +208,23 @@ export async function updateTicketStatus(ticketId: string, status: TicketStatus)
     body: JSON.stringify({ status }),
   });
   if (!res.ok) throw new Error(await extractErrorMessage(res, "Failed to update ticket status"));
+  return res.json();
+}
+
+export async function updateOrderStatus(orderId: string, status: OrderStatus): Promise<Order> {
+  const res = await authFetch(`/orders/${orderId}/status`, {
+    method: "PATCH",
+    body: JSON.stringify({ status }),
+  });
+  if (!res.ok) throw new Error(await extractErrorMessage(res, "Failed to update order status"));
+  return res.json();
+}
+
+export async function advanceOrderStatus(orderId: string): Promise<Order> {
+  const res = await authFetch(`/orders/${orderId}/advance`, {
+    method: "POST",
+  });
+  if (!res.ok) throw new Error(await extractErrorMessage(res, "Failed to simulate next carrier scan"));
   return res.json();
 }
 

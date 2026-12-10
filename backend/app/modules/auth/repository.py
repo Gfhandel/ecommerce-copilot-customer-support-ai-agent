@@ -1,5 +1,5 @@
 from datetime import datetime, timedelta, timezone
-from typing import Optional
+from typing import Dict, List, Optional
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -29,6 +29,20 @@ class AuthRepository:
         stmt = select(User).where(User.id == user_id)
         result = await self.session.execute(stmt)
         return result.scalar_one_or_none()
+
+    async def get_user_email(self, user_id: str) -> Optional[str]:
+        stmt = select(User.email).where(User.id == user_id)
+        result = await self.session.execute(stmt)
+        return result.scalar_one_or_none()
+
+    async def get_user_emails(self, user_ids: List[str]) -> Dict[str, str]:
+        """Batch-fetch {user_id: email} for a list of user IDs."""
+        unique_ids = list({uid for uid in user_ids if uid})
+        if not unique_ids:
+            return {}
+        stmt = select(User.id, User.email).where(User.id.in_(unique_ids))
+        result = await self.session.execute(stmt)
+        return {row[0]: row[1] for row in result.all()}
 
     async def create_user(self, user: User) -> User:
         self.session.add(user)

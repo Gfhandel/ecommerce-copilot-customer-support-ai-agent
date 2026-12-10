@@ -40,11 +40,6 @@ class SupportTicketRepository:
         result = await self.session.execute(stmt)
         return result.scalar_one_or_none()
 
-    async def get_customer_email(self, customer_id: str) -> Optional[str]:
-        stmt = select(User.email).where(User.id == customer_id)
-        result = await self.session.execute(stmt)
-        return result.scalar_one_or_none()
-
     async def create(self, ticket: SupportTicket) -> SupportTicket:
         self.session.add(ticket)
         await self.session.commit()

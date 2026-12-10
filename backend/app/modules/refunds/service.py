@@ -8,6 +8,7 @@ from app.core.celery_tasks import send_email
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.exceptions import ResourceNotFound
+from app.modules.auth.repository import AuthRepository
 from app.modules.orders.enums import OrderStatus
 from app.modules.orders.models import Order
 from app.modules.refunds.models import Refund, RefundStatus
@@ -87,7 +88,7 @@ class RefundService:
         return ([customer_email], subject, html)
 
     async def _send_refund_status_email(self, order: Order, refund: Refund, approved: bool) -> None:
-        customer_email = await self.repo.get_customer_email(order.customer_id)
+        customer_email = await AuthRepository(self.repo.session).get_user_email(order.customer_id)
         payload = self._build_refund_status_email_args(customer_email, order, refund, approved)
         if payload:
             send_email.delay(*payload)
@@ -448,7 +449,7 @@ class RefundService:
             results.append(res.model_dump(mode="json"))
 
         if emails_to_send:
-            customer_emails = await self.repo.get_customer_emails(
+            customer_emails = await AuthRepository(self.repo.session).get_user_emails(
                 [order.customer_id for order, _ in emails_to_send]
             )
             await self.repo.session.commit()

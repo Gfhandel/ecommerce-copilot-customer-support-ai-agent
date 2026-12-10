@@ -67,8 +67,8 @@ export function CustomerContextSidebar({
         </div>
         <p className="text-[11px] text-muted-foreground">
           {isManager
-            ? "Manager permissions enabled — can approve high-value refunds."
-            : "Customer workspace — orders and tickets are scoped to your account."}
+            ? "Manager permissions enabled - can approve high-value refunds."
+            : "Customer workspace - orders and tickets are scoped to your account."}
         </p>
       </div>
 

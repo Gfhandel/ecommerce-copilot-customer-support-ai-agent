@@ -14,6 +14,7 @@ import {
   ShieldAlert,
   ShieldCheck,
   Ticket as TicketIcon,
+  Truck,
   X,
 } from "lucide-react";
 import {
@@ -28,6 +29,7 @@ import {
   UserRole,
 } from "@/lib/types";
 import {
+  advanceOrderStatus,
   approveRefund,
   clearTokens,
   fetchAllTickets,
@@ -37,6 +39,7 @@ import {
   getCurrentUser,
   logout,
   rejectRefund,
+  updateOrderStatus,
   updateTicketStatus,
 } from "@/lib/api";
 import { Badge } from "@/components/ui/badge";
@@ -66,6 +69,7 @@ export default function AdminPage() {
   const [rejectingId, setRejectingId] = useState<string | null>(null);
   const [denialReason, setDenialReason] = useState("");
   const [busyTicketId, setBusyTicketId] = useState<string | null>(null);
+  const [busyOrderId, setBusyOrderId] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -176,6 +180,34 @@ export default function AdminPage() {
       setActionError(err?.message || "Failed to update ticket status.");
     } finally {
       setBusyTicketId(null);
+    }
+  };
+
+  const handleOrderStatusChange = async (order: Order, status: OrderStatus) => {
+    setActionError(null);
+    setBusyOrderId(order.id);
+    try {
+      await updateOrderStatus(order.id, status);
+      await queryClient.invalidateQueries({ queryKey: ["admin", "orders"] });
+      await queryClient.invalidateQueries({ queryKey: ["orders"] });
+    } catch (err: any) {
+      setActionError(err?.message || "Failed to update order status.");
+    } finally {
+      setBusyOrderId(null);
+    }
+  };
+
+  const handleAdvanceOrder = async (order: Order) => {
+    setActionError(null);
+    setBusyOrderId(order.id);
+    try {
+      await advanceOrderStatus(order.id);
+      await queryClient.invalidateQueries({ queryKey: ["admin", "orders"] });
+      await queryClient.invalidateQueries({ queryKey: ["orders"] });
+    } catch (err: any) {
+      setActionError(err?.message || "Failed to simulate next carrier scan.");
+    } finally {
+      setBusyOrderId(null);
     }
   };
 
@@ -468,7 +500,8 @@ export default function AdminPage() {
                               <th className="py-2 px-3 font-semibold border-r border-border/50">Tracking</th>
                               <th className="py-2 px-3 font-semibold border-r border-border/50">Total</th>
                               <th className="py-2 px-3 font-semibold border-r border-border/50">Date</th>
-                              <th className="py-2 px-3 font-semibold">Refund</th>
+                              <th className="py-2 px-3 font-semibold border-r border-border/50">Refund</th>
+                              <th className="py-2 px-3 text-right font-semibold">Fulfillment</th>
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-border/60">
@@ -494,7 +527,7 @@ export default function AdminPage() {
                                 <td className="py-2.5 px-3 text-muted-foreground border-r border-border/50 whitespace-nowrap">
                                   {new Date(order.created_at).toLocaleDateString()}
                                 </td>
-                                <td className="py-2.5 px-3">
+                                <td className="py-2.5 px-3 border-r border-border/50 whitespace-nowrap">
                                   {order.refunds && order.refunds.length > 0 ? (
                                     <Badge variant="secondary" className="text-[10px]">
                                       {order.refunds[0].status}
@@ -502,6 +535,42 @@ export default function AdminPage() {
                                   ) : (
                                     <span className="text-muted-foreground">—</span>
                                   )}
+                                </td>
+                                <td className="py-2.5 px-3 text-right whitespace-nowrap">
+                                  <div className="inline-flex items-center gap-1.5">
+                                    <select
+                                      value={order.status}
+                                      disabled={busyOrderId === order.id}
+                                      onChange={(e) =>
+                                        handleOrderStatusChange(
+                                          order,
+                                          e.target.value as OrderStatus
+                                        )
+                                      }
+                                      className="rounded-md border border-input bg-background px-2 py-1 text-xs font-medium"
+                                    >
+                                      {Object.values(OrderStatus).map((st) => (
+                                        <option key={st} value={st}>
+                                          {st}
+                                        </option>
+                                      ))}
+                                    </select>
+                                    {(order.status === OrderStatus.PROCESSING ||
+                                      order.status === OrderStatus.SHIPPED ||
+                                      order.status === OrderStatus.IN_TRANSIT) && (
+                                      <Button
+                                        size="sm"
+                                        variant="outline"
+                                        disabled={busyOrderId === order.id}
+                                        onClick={() => handleAdvanceOrder(order)}
+                                        className="h-7 px-2 text-[11px] gap-1"
+                                        title="Simulate next courier scan"
+                                      >
+                                        <Truck className="w-3 h-3" />
+                                        Next Scan
+                                      </Button>
+                                    )}
+                                  </div>
                                 </td>
                               </tr>
                             ))}

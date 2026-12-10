@@ -1,10 +1,9 @@
-from typing import Dict, List, Optional
+from typing import List, Optional
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.config import settings
-from app.modules.auth.models import User
 from app.modules.orders.models import Order
 from app.modules.refunds.models import Refund, RefundStatus
 
@@ -91,21 +90,6 @@ class RefundRepository:
         )
         result = await self.session.execute(stmt)
         return result.scalar_one_or_none()
-
-    async def get_customer_email(self, customer_id: str) -> Optional[str]:
-        stmt = select(User.email).where(User.id == customer_id)
-        result = await self.session.execute(stmt)
-        return result.scalar_one_or_none()
-
-    async def get_customer_emails(self, customer_ids: List[str]) -> Dict[str, str]:
-        """Batch-fetch {user_id: email} for a list of customer IDs."""
-        unique_ids = list({cid for cid in customer_ids if cid})
-        if not unique_ids:
-            return {}
-
-        stmt = select(User.id, User.email).where(User.id.in_(unique_ids))
-        result = await self.session.execute(stmt)
-        return {row[0]: row[1] for row in result.all()}
 
     async def save_refund(self, refund: Refund) -> Refund:
         self.session.add(refund)

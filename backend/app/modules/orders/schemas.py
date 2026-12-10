@@ -1,6 +1,7 @@
 from datetime import date, datetime
 from typing import List, Optional
 from pydantic import BaseModel, Field
+from app.modules.orders.courier_simulator import CourierEvent
 from app.modules.orders.enums import OrderCarrier, OrderStatus
 from app.modules.products.models import Currency
 from app.modules.refunds.schemas import RefundDTO
@@ -39,3 +40,9 @@ class OrderTrackingDTO(BaseModel):
     status: OrderStatus
     estimated_delivery: date
     tracking_url: str
+    current_location: Optional[str] = None
+    events: List[CourierEvent] = Field(default_factory=list)
+
+
+class UpdateOrderStatusRequest(BaseModel):
+    status: OrderStatus

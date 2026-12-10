@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.celery_tasks import send_email
 from app.core.database import get_db
 from app.core.exceptions import RBACPermissionDenied, ResourceNotFound
+from app.modules.auth.repository import AuthRepository
 from app.modules.support.classifier import classify_ticket_with_agent
 from app.modules.support.enums import TicketCategory, TicketStatus, TicketUrgency
 from app.modules.support.models import SupportTicket
@@ -43,7 +44,7 @@ class SupportService:
         )
 
     async def _send_ticket_email(self, ticket: SupportTicket, subject: str, intro: str) -> None:
-        customer_email = await self.repo.get_customer_email(ticket.customer_id)
+        customer_email = await AuthRepository(self.repo.session).get_user_email(ticket.customer_id)
         if not customer_email:
             return
             

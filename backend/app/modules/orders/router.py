@@ -1,8 +1,8 @@
 from typing import List, Optional
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, status
 from app.core.deps import ERPDeps, get_erp_deps
 from app.core.exceptions import RBACPermissionDenied
-from app.modules.orders.schemas import OrderDTO, OrderTrackingDTO
+from app.modules.orders.schemas import OrderDTO, OrderTrackingDTO, UpdateOrderStatusRequest
 from app.modules.orders.service import OrderService, get_order_service
 from app.modules.refunds.schemas import RefundRequest, RefundResult
 from app.modules.refunds.service import RefundService, get_refund_service
@@ -63,3 +63,29 @@ async def refund_order(
         reason=payload.reason,
         approved_by=deps.user_id if deps.is_manager else None,
     )
+
+
+@router.patch("/{order_id}/status", response_model=OrderDTO)
+async def update_order_status(
+    order_id: str,
+    payload: UpdateOrderStatusRequest,
+    deps: ERPDeps = Depends(get_erp_deps),
+    service: OrderService = Depends(get_order_service),
+):
+    if not deps.is_manager:
+        raise RBACPermissionDenied("Manager role required to update order status.")
+    return await service.update_order_status(order_id=order_id, new_status=payload.status)
+
+
+@router.post("/{order_id}/advance", response_model=OrderDTO)
+async def advance_order_status(
+    order_id: str,
+    deps: ERPDeps = Depends(get_erp_deps),
+    service: OrderService = Depends(get_order_service),
+):
+    if not deps.is_manager:
+        raise RBACPermissionDenied("Manager role required to simulate next carrier scan.")
+    try:
+        return await service.advance_order_status(order_id=order_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
