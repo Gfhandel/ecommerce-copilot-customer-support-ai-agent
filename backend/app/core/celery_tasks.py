@@ -5,6 +5,7 @@ from celery import Celery
 
 from app.core.config import settings
 from app.core.mail import create_message, mail
+from app.core.observability import configure_logfire
 
 logger = logging.getLogger(__name__)
 
@@ -14,6 +15,7 @@ c_app.conf.update(
     result_backend=settings.REDIS_URL,
     broker_connection_retry_on_startup=True,
 )
+configure_logfire(service_name="ecommerce-copilot-worker", instrument_celery=True)
 
 
 @c_app.task(name="app.core.celery_tasks.send_email")

@@ -2,9 +2,11 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app.core.config import settings
+from app.core.database import engine
 from app.core.exceptions import register_exception_handlers
 from app.core.init_db import init_database
 from app.core.middleware import register_middleware
+from app.core.observability import configure_logfire
 from app.modules.auth.router import router as auth_router
 from app.modules.products.router import router as products_router
 from app.modules.orders.router import router as orders_router
@@ -32,6 +34,7 @@ app = FastAPI(
 
 register_exception_handlers(app)
 register_middleware(app)
+configure_logfire(app=app, engine=engine)
 
 app.include_router(auth_router, prefix=settings.API_V1_PREFIX)
 app.include_router(products_router, prefix=settings.API_V1_PREFIX)
