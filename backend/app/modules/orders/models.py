@@ -9,6 +9,7 @@ from app.modules.orders.enums import OrderCarrier, OrderStatus
 from app.modules.products.models import Currency
 
 if TYPE_CHECKING:
+    from app.modules.auth.models import User
     from app.modules.products.models import Product
     from app.modules.refunds.models import Refund
 
@@ -69,6 +70,7 @@ class Order(Base):
         cascade="all, delete-orphan",
         lazy="selectin",
     )
+    customer: Mapped["User"] = relationship(lazy="selectin")
 
 
 class OrderItem(Base):

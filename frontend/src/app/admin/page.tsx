@@ -458,35 +458,43 @@ export default function AdminPage() {
                       </CardTitle>
                     </CardHeader>
                     <CardContent>
-                      <div className="overflow-x-auto">
+                      <div className="overflow-x-auto rounded-lg border border-border/70">
                         <table className="w-full text-xs border-collapse">
                           <thead>
-                            <tr className="border-b border-border text-left text-muted-foreground">
-                              <th className="py-2 pr-4 font-semibold">Order #</th>
-                              <th className="py-2 pr-4 font-semibold">Items</th>
-                              <th className="py-2 pr-4 font-semibold">Carrier / Tracking</th>
-                              <th className="py-2 pr-4 font-semibold">Total</th>
-                              <th className="py-2 font-semibold">Refund Status</th>
+                            <tr className="border-b border-border bg-muted/50 text-left text-muted-foreground">
+                              <th className="py-2 px-3 font-semibold border-r border-border/50">Order #</th>
+                              <th className="py-2 px-3 font-semibold border-r border-border/50">Customer</th>
+                              <th className="py-2 px-3 font-semibold border-r border-border/50">Items</th>
+                              <th className="py-2 px-3 font-semibold border-r border-border/50">Tracking</th>
+                              <th className="py-2 px-3 font-semibold border-r border-border/50">Total</th>
+                              <th className="py-2 px-3 font-semibold border-r border-border/50">Date</th>
+                              <th className="py-2 px-3 font-semibold">Refund</th>
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-border/60">
                             {group.map((order: Order) => (
-                              <tr key={order.id}>
-                                <td className="py-2.5 pr-4 font-mono font-semibold">
+                              <tr key={order.id} className="hover:bg-muted/20">
+                                <td className="py-2.5 px-3 font-mono font-semibold border-r border-border/50 whitespace-nowrap">
                                   {order.order_number || order.id}
                                 </td>
-                                <td className="py-2.5 pr-4 text-muted-foreground">
+                                <td className="py-2.5 px-3 font-medium text-foreground border-r border-border/50 whitespace-nowrap">
+                                  {order.customer_name || order.customer_id || "—"}
+                                </td>
+                                <td className="py-2.5 px-3 text-muted-foreground border-r border-border/50">
                                   {order.items
                                     .map((i) => `${i.quantity}x ${i.product_name}`)
                                     .join(", ")}
                                 </td>
-                                <td className="py-2.5 pr-4 font-mono text-[11px]">
+                                <td className="py-2.5 px-3 font-mono text-[11px] border-r border-border/50 whitespace-nowrap">
                                   {order.carrier} · {order.tracking_number}
                                 </td>
-                                <td className="py-2.5 pr-4 font-mono font-bold">
+                                <td className="py-2.5 px-3 font-mono font-bold border-r border-border/50 whitespace-nowrap">
                                   ${order.total_amount.toFixed(2)} {order.currency}
                                 </td>
-                                <td className="py-2.5">
+                                <td className="py-2.5 px-3 text-muted-foreground border-r border-border/50 whitespace-nowrap">
+                                  {new Date(order.created_at).toLocaleDateString()}
+                                </td>
+                                <td className="py-2.5 px-3">
                                   {order.refunds && order.refunds.length > 0 ? (
                                     <Badge variant="secondary" className="text-[10px]">
                                       {order.refunds[0].status}
@@ -533,23 +541,28 @@ export default function AdminPage() {
                       </CardTitle>
                     </CardHeader>
                     <CardContent>
-                      <div className="overflow-x-auto">
+                      <div className="overflow-x-auto rounded-lg border border-border/70">
                         <table className="w-full text-xs border-collapse">
                           <thead>
-                            <tr className="border-b border-border text-left text-muted-foreground">
-                              <th className="py-2 pr-4 font-semibold">Ticket #</th>
-                              <th className="py-2 pr-4 font-semibold">Subject</th>
-                              <th className="py-2 pr-4 font-semibold">Urgency</th>
-                              <th className="py-2 text-right font-semibold">Status</th>
+                            <tr className="border-b border-border bg-muted/40 text-left text-muted-foreground">
+                              <th className="py-2 px-3 font-semibold border-r border-border/50">Ticket #</th>
+                              <th className="py-2 px-3 font-semibold border-r border-border/50">Customer</th>
+                              <th className="py-2 px-3 font-semibold border-r border-border/50">Subject</th>
+                              <th className="py-2 px-3 font-semibold border-r border-border/50">Urgency</th>
+                              <th className="py-2 px-3 font-semibold border-r border-border/50">Date</th>
+                              <th className="py-2 px-3 text-right font-semibold">Status</th>
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-border/60">
                             {group.map((ticket: Ticket) => (
-                              <tr key={ticket.id}>
-                                <td className="py-2.5 pr-4 font-mono font-semibold">
+                              <tr key={ticket.id} className="hover:bg-muted/20">
+                                <td className="py-2.5 px-3 font-mono font-semibold border-r border-border/50 whitespace-nowrap">
                                   {ticket.ticket_number}
                                 </td>
-                                <td className="py-2.5 pr-4">
+                                <td className="py-2.5 px-3 text-muted-foreground border-r border-border/50 whitespace-nowrap">
+                                  {ticket.customer_name || ticket.customer_id || "—"}
+                                </td>
+                                <td className="py-2.5 px-3 border-r border-border/50">
                                   <div className="font-medium text-foreground">
                                     {ticket.subject}
                                   </div>
@@ -557,12 +570,15 @@ export default function AdminPage() {
                                     {ticket.description}
                                   </div>
                                 </td>
-                                <td className="py-2.5 pr-4">
+                                <td className="py-2.5 px-3 border-r border-border/50 whitespace-nowrap">
                                   <Badge variant="secondary" className="text-[10px]">
                                     {ticket.urgency}
                                   </Badge>
                                 </td>
-                                <td className="py-2.5 text-right">
+                                <td className="py-2.5 px-3 text-muted-foreground border-r border-border/50 whitespace-nowrap">
+                                  {new Date(ticket.created_at).toLocaleDateString()}
+                                </td>
+                                <td className="py-2.5 px-3 text-right whitespace-nowrap">
                                   <select
                                     value={ticket.status}
                                     disabled={busyTicketId === ticket.id}

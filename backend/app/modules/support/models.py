@@ -1,11 +1,14 @@
 from datetime import datetime, timezone
-from typing import Optional
+from typing import TYPE_CHECKING, Optional
 from uuid6 import uuid7
 from sqlalchemy import DateTime, Enum as SAEnum, ForeignKey, String, text
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.core.config import settings
 from app.core.database import Base
 from app.modules.support.enums import TicketCategory, TicketStatus, TicketUrgency
+
+if TYPE_CHECKING:
+    from app.modules.auth.models import User
 
 
 class SupportTicket(Base):
@@ -58,3 +61,4 @@ class SupportTicket(Base):
         default=lambda: datetime.now(timezone.utc),
         onupdate=lambda: datetime.now(timezone.utc),
     )
+    customer: Mapped["User"] = relationship(foreign_keys=[customer_id], lazy="selectin")

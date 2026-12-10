@@ -155,6 +155,7 @@ export interface Order {
   items: OrderItem[];
   refunds?: RefundRecord[];
   customer_id?: string;
+  customer_name?: string | null;
   created_at: string;
 }
 
@@ -212,6 +213,7 @@ export interface Ticket {
   ticket_number: string;
   user_id?: string;
   customer_id?: string;
+  customer_name?: string | null;
   order_id?: string;
   subject: string;
   category: TicketCategory;

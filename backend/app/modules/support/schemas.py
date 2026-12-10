@@ -8,6 +8,7 @@ class SupportTicketDTO(BaseModel):
     id: str
     ticket_number: str = Field(..., description="Ticket number format: TK-XXXX")
     customer_id: str
+    customer_name: Optional[str] = None
     subject: str
     category: TicketCategory
     description: str

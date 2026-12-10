@@ -19,6 +19,7 @@ class OrderRepository:
             .options(
                 selectinload(Order.items).selectinload(OrderItem.product),
                 selectinload(Order.refunds),
+                selectinload(Order.customer),
             )
         )
         result = await self.session.execute(stmt)
@@ -31,6 +32,7 @@ class OrderRepository:
         stmt = select(Order).options(
             selectinload(Order.items).selectinload(OrderItem.product),
             selectinload(Order.refunds),
+            selectinload(Order.customer),
         )
         if customer_id:
             stmt = stmt.where(Order.customer_id == customer_id)

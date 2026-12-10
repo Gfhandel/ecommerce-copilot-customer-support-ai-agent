@@ -10,6 +10,7 @@ class RefundDTO(BaseModel):
     id: str
     order_id: str
     order_number: Optional[str] = None
+    customer_name: Optional[str] = None
     amount: Optional[float] = None
     reason: str
     status: RefundStatus

@@ -31,11 +31,18 @@ class OrderService:
             for item in (record.items or [])
         ]
         refund_dtos = [RefundService.to_dto(ref) for ref in (record.refunds or [])]
+        customer = record.__dict__.get("customer")
+        customer_name = (
+            f"{customer.first_name} {customer.last_name}".strip() or customer.username
+            if customer is not None
+            else None
+        )
 
         return OrderDTO(
             id=record.id,
             order_number=record.order_number,
             customer_id=record.customer_id,
+            customer_name=customer_name,
             carrier=OrderCarrier(record.carrier),
             tracking_number=record.tracking_number,
             status=OrderStatus(record.status),

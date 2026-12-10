@@ -39,6 +39,8 @@ async def create_ticket(
     deps: ERPDeps = Depends(get_erp_deps),
     service: SupportService = Depends(get_support_service),
 ):
+    if deps.is_manager:
+        raise RBACPermissionDenied("Admins/managers cannot create support tickets for themselves.")
     return await service.create_ticket(
         customer_id=deps.user_id,
         subject=payload.subject,
@@ -66,6 +68,8 @@ async def escalate(
     deps: ERPDeps = Depends(get_erp_deps),
     service: SupportService = Depends(get_support_service),
 ):
+    if deps.is_manager:
+        raise RBACPermissionDenied("Admins/managers cannot escalate support tickets for themselves.")
     return await service.escalate_to_human(
         customer_id=deps.user_id,
         reason=payload.reason,

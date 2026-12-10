@@ -147,8 +147,11 @@ export default function Home() {
           <div className="flex items-center gap-2">
             {currentUser.role === UserRole.MANAGER && (
               <Link href="/admin">
-                <Button variant="outline" size="sm" className="text-xs h-8 gap-1.5">
-                  <ShieldCheck className="w-3.5 h-3.5 text-primary" />
+                <Button
+                  size="sm"
+                  className="text-xs h-8 gap-1.5 bg-amber-600 hover:bg-amber-700 text-white font-semibold shadow-sm"
+                >
+                  <ShieldCheck className="w-3.5 h-3.5" />
                   Admin Panel
                 </Button>
               </Link>

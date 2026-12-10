@@ -25,10 +25,17 @@ class RefundService:
     @staticmethod
     def to_dto(record: Refund) -> RefundDTO:
         order = record.__dict__.get("order")
+        customer = order.__dict__.get("customer") if order is not None else None
+        customer_name = (
+            f"{customer.first_name} {customer.last_name}".strip() or customer.username
+            if customer is not None
+            else None
+        )
         return RefundDTO(
             id=record.id,
             order_id=record.order_id,
             order_number=order.order_number if order is not None else None,
+            customer_name=customer_name,
             amount=order.total_amount if order is not None else None,
             reason=record.reason,
             status=RefundStatus(record.status),

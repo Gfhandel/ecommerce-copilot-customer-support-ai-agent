@@ -3,6 +3,7 @@ from typing import List, Optional
 from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.celery_tasks import send_email
 from app.core.database import get_db
 from app.core.exceptions import RBACPermissionDenied, ResourceNotFound
 from app.modules.support.classifier import classify_ticket_with_agent
@@ -20,10 +21,17 @@ class SupportService:
 
     @staticmethod
     def to_dto(rec: SupportTicket) -> SupportTicketDTO:
+        customer = rec.__dict__.get("customer")
+        customer_name = (
+            f"{customer.first_name} {customer.last_name}".strip() or customer.username
+            if customer is not None
+            else None
+        )
         return SupportTicketDTO(
             id=rec.id,
             ticket_number=rec.ticket_number,
             customer_id=rec.customer_id,
+            customer_name=customer_name,
             subject=rec.subject,
             category=TicketCategory(rec.category),
             description=rec.description,
@@ -34,12 +42,40 @@ class SupportService:
             assigned_to=rec.assigned_to,
         )
 
+    async def _send_ticket_email(self, ticket: SupportTicket, subject: str, intro: str) -> None:
+        customer_email = await self.repo.get_customer_email(ticket.customer_id)
+        if not customer_email:
+            return
+            
+        category_val = ticket.category.value if hasattr(ticket.category, "value") else str(ticket.category)
+        urgency_val = ticket.urgency.value if hasattr(ticket.urgency, "value") else str(ticket.urgency)
+        status_val = ticket.status.value if hasattr(ticket.status, "value") else str(ticket.status)
+        html = (
+            f"<h2>{subject}</h2>"
+            f"<p>{intro}</p>"
+            f"<ul>"
+            f"<li><strong>Ticket #:</strong> {ticket.ticket_number}</li>"
+            f"<li><strong>Subject:</strong> {ticket.subject}</li>"
+            f"<li><strong>Category:</strong> {category_val}</li>"
+            f"<li><strong>Urgency:</strong> {urgency_val}</li>"
+            f"<li><strong>Status:</strong> {status_val}</li>"
+            f"</ul>"
+            f"<p><strong>Details:</strong> {ticket.description}</p>"
+        )
+        send_email.delay([customer_email], subject, html)
+
     async def update_ticket_status(self, ticket_id: str, new_status: TicketStatus) -> SupportTicketDTO:
         ticket = await self.repo.get_by_id_or_number(ticket_id.strip())
         if not ticket:
             raise ResourceNotFound(f"Support ticket '{ticket_id}' not found.")
         ticket.status = new_status
         updated = await self.repo.update(ticket)
+        status_val = new_status.value if hasattr(new_status, "value") else str(new_status)
+        await self._send_ticket_email(
+            updated,
+            subject=f"Support Ticket Update: {updated.ticket_number} ({status_val})",
+            intro=f"Your support ticket <strong>{updated.ticket_number}</strong> status has been updated to <strong>{status_val}</strong>.",
+        )
         return self.to_dto(updated)
 
     async def create_ticket(
@@ -71,13 +107,19 @@ class SupportService:
             assigned_to=resolved_manager_id,
         )
         rec = await self.repo.create(rec)
+        await self._send_ticket_email(
+            rec,
+            subject=f"Support Ticket Created: {rec.ticket_number}",
+            intro="Your support ticket has been created. Here are your ticket details:",
+        )
         return self.to_dto(rec)
 
     async def list_tickets_for_customer(
         self,
         customer_id: Optional[str] = None,
+        status: Optional[TicketStatus] = None,
     ) -> List[SupportTicketDTO]:
-        records = await self.repo.list_tickets(customer_id=customer_id)
+        records = await self.repo.list_tickets(customer_id=customer_id, status=status)
         return [self.to_dto(r) for r in records]
 
     async def escalate_to_human(

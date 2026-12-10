@@ -58,11 +58,14 @@ async def lookup_customer_orders(
     ctx: RunContext[ERPDeps],
     customer_id: Optional[str] = None,
 ) -> list:
-    """List recent orders associated with the current customer or a specified customer.
+    """List recent orders.
+
+    For MANAGER callers, omitting `customer_id` returns all customers' orders.
+    For CUSTOMER callers, always returns only the current authenticated user's orders.
 
     Args:
         ctx: Execution context with tenant_id and caller user_id.
-        customer_id: Optional customer identifier. If omitted, uses current authenticated user.
+        customer_id: Optional customer UUID (manager-only filter). Omit to list all orders (manager) or own orders (customer).
     """
     target_customer = ctx.deps.resolve_customer_scope(customer_id)
     async with get_session() as session:

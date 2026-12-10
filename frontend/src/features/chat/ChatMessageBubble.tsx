@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { CheckCircle2 } from "lucide-react";
 
 const THINKING_STEPS = [
   "Thinking...",
@@ -10,7 +9,6 @@ const THINKING_STEPS = [
 ];
 import { Message, AuthUser, MessageRole, ToolName, HITLType, HITLStatus } from "@/lib/types";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
 import { OrderCard } from "@/features/orders/OrderCard";
 import { RefundApprovalCard } from "@/features/orders/RefundApprovalCard";
 import { RefundDetailsForm } from "@/features/support/RefundDetailsForm";
@@ -65,22 +63,6 @@ export function ChatMessageBubble({
           <span>{message.created_at ? new Date(message.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : "Just now"}</span>
         </div>
 
-        {/* Tool Execution Badges */}
-        {message.tool_calls && message.tool_calls.length > 0 && (
-          <div className="flex flex-wrap gap-1.5 py-1">
-            {message.tool_calls.map((tc, idx) => (
-              <Badge
-                key={idx}
-                variant="outline"
-                className="text-[10px] bg-background/80 flex items-center gap-1 border-primary/30"
-              >
-                <CheckCircle2 className="w-3 h-3 text-emerald-500" />
-                <span className="font-mono">{tc.tool_name}</span>
-              </Badge>
-            ))}
-          </div>
-        )}
-
         {/* Message Bubble Content */}
         <div
           className={`p-4 rounded-2xl text-sm leading-relaxed ${
@@ -124,6 +106,32 @@ export function ChatMessageBubble({
                   ),
                   h3: ({ children }) => (
                     <h3 className="text-xs sm:text-sm font-semibold tracking-tight">{children}</h3>
+                  ),
+                  table: ({ children }) => (
+                    <div className="my-2 overflow-x-auto rounded-lg border border-border">
+                      <table className="w-full border-collapse text-left text-xs">
+                        {children}
+                      </table>
+                    </div>
+                  ),
+                  thead: ({ children }) => (
+                    <thead className="bg-muted/60 border-b border-border">{children}</thead>
+                  ),
+                  tbody: ({ children }) => (
+                    <tbody className="divide-y divide-border/60">{children}</tbody>
+                  ),
+                  tr: ({ children }) => (
+                    <tr className="border-b border-border/50 last:border-b-0">{children}</tr>
+                  ),
+                  th: ({ children }) => (
+                    <th className="px-3 py-2 font-semibold text-foreground whitespace-nowrap border-r border-border/50 last:border-r-0">
+                      {children}
+                    </th>
+                  ),
+                  td: ({ children }) => (
+                    <td className="px-3 py-2 text-muted-foreground align-top border-r border-border/50 last:border-r-0">
+                      {children}
+                    </td>
                   ),
                 }}
               >

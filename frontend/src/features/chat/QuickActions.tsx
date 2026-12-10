@@ -1,12 +1,24 @@
 import React from "react";
-import { Sparkles, Package, Receipt, HelpCircle, ShieldAlert, FileText, UserCheck } from "lucide-react";
+import {
+  Sparkles,
+  Package,
+  Receipt,
+  HelpCircle,
+  ShieldAlert,
+  FileText,
+  UserCheck,
+  CheckCheck,
+  ClipboardList,
+} from "lucide-react";
+import { UserRole } from "@/lib/types";
 
 interface QuickActionsProps {
   onSelectPrompt: (prompt: string) => void;
   disabled?: boolean;
+  userRole?: UserRole;
 }
 
-const QUICK_PROMPTS = [
+const CUSTOMER_QUICK_PROMPTS = [
   {
     icon: Package,
     label: "Track ORD-1042",
@@ -39,13 +51,43 @@ const QUICK_PROMPTS = [
   },
 ];
 
-export function QuickActions({ onSelectPrompt, disabled = false }: QuickActionsProps) {
+const MANAGER_QUICK_PROMPTS = [
+  {
+    icon: ClipboardList,
+    label: "Pending Refunds",
+    prompt: "List all pending refunds awaiting approval",
+  },
+  {
+    icon: Package,
+    label: "All Orders",
+    prompt: "List all recent customer orders",
+  },
+  {
+    icon: CheckCheck,
+    label: "Approve All Pending",
+    prompt: "Approve all pending refunds",
+  },
+  {
+    icon: HelpCircle,
+    label: "Return Policy",
+    prompt: "What is our return and refund approval policy?",
+  },
+];
+
+export function QuickActions({
+  onSelectPrompt,
+  disabled = false,
+  userRole,
+}: QuickActionsProps) {
+  const prompts =
+    userRole === UserRole.MANAGER ? MANAGER_QUICK_PROMPTS : CUSTOMER_QUICK_PROMPTS;
+
   return (
     <div className="flex items-center gap-1.5 overflow-x-auto py-2 px-1 no-scrollbar">
       <span className="text-[11px] text-muted-foreground flex items-center gap-1 shrink-0 font-medium mr-1">
         <Sparkles className="w-3 h-3 text-primary" /> Suggestions:
       </span>
-      {QUICK_PROMPTS.map((item, idx) => {
+      {prompts.map((item, idx) => {
         const Icon = item.icon;
         return (
           <button

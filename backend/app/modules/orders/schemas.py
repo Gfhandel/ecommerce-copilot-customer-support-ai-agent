@@ -1,5 +1,5 @@
 from datetime import date, datetime
-from typing import List
+from typing import List, Optional
 from pydantic import BaseModel, Field
 from app.modules.orders.enums import OrderCarrier, OrderStatus
 from app.modules.products.models import Currency
@@ -19,6 +19,7 @@ class OrderDTO(BaseModel):
     id: str
     order_number: str = Field(..., description="Order number format: ORD-XXXX")
     customer_id: str
+    customer_name: Optional[str] = None
     carrier: OrderCarrier
     tracking_number: str
     status: OrderStatus

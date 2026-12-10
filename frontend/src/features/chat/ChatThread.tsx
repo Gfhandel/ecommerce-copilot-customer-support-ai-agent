@@ -280,7 +280,11 @@ export function ChatThread({
 
       {/* Quick Actions Bar */}
       <div className="px-4 border-t border-border/50 bg-background/60">
-        <QuickActions onSelectPrompt={(p) => handleSend(p)} disabled={isStreaming} />
+        <QuickActions
+          onSelectPrompt={(p) => handleSend(p)}
+          disabled={isStreaming}
+          userRole={currentUser.role}
+        />
       </div>
 
       {/* Chat Input Bar */}

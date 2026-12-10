@@ -4,6 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import UserRole
 from app.modules.auth.models import User
+from app.modules.support.enums import TicketStatus
 from app.modules.support.models import SupportTicket
 
 
@@ -39,6 +40,11 @@ class SupportTicketRepository:
         result = await self.session.execute(stmt)
         return result.scalar_one_or_none()
 
+    async def get_customer_email(self, customer_id: str) -> Optional[str]:
+        stmt = select(User.email).where(User.id == customer_id)
+        result = await self.session.execute(stmt)
+        return result.scalar_one_or_none()
+
     async def create(self, ticket: SupportTicket) -> SupportTicket:
         self.session.add(ticket)
         await self.session.commit()
@@ -53,9 +59,12 @@ class SupportTicketRepository:
     async def list_tickets(
         self,
         customer_id: Optional[str] = None,
+        status: Optional[TicketStatus] = None,
     ) -> List[SupportTicket]:
-        stmt = select(SupportTicket)
+        stmt = select(SupportTicket).order_by(SupportTicket.created_at.desc())
         if customer_id:
             stmt = stmt.where(SupportTicket.customer_id == customer_id)
+        if status is not None:
+            stmt = stmt.where(SupportTicket.status == status)
         result = await self.session.execute(stmt)
         return list(result.scalars().all())
