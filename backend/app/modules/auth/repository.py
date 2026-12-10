@@ -55,27 +55,35 @@ class AuthRepository:
         await self.session.refresh(user)
         return user
 
-    async def create_starter_order_for_user(self, user_id: str) -> Optional[Order]:
-        """Provision a sample order with items so newly registered users can test immediately."""
-        products_stmt = select(Product).order_by(Product.created_at.asc()).limit(2)
+    async def create_starter_order_for_user(self, user_id: str) -> List[Order]:
+        """Provision 5 starter orders (1 IN_TRANSIT, 1 SHIPPED, 3 PROCESSING) for new users."""
+        products_stmt = select(Product).order_by(Product.created_at.asc()).limit(5)
         products = list((await self.session.execute(products_stmt)).scalars().all())
         if not products:
-            return None
+            return []
 
-        total_amount = round(sum(p.price for p in products), 2)
+        starter_statuses = [
+            OrderStatus.IN_TRANSIT,
+            OrderStatus.SHIPPED,
+            OrderStatus.PROCESSING,
+            OrderStatus.PROCESSING,
+            OrderStatus.PROCESSING,
+        ]
+        carriers = [OrderCarrier.FEDEX, OrderCarrier.UPS, OrderCarrier.DHL]
+        created_orders: List[Order] = []
 
-        order = Order(
-            customer_id=user_id,
-            carrier=OrderCarrier.FEDEX,
-            status=OrderStatus.DELIVERED,
-            total_amount=total_amount,
-            currency=products[0].currency,
-            estimated_delivery=(datetime.now(timezone.utc) + timedelta(days=3)).date(),
-        )
-        self.session.add(order)
-        await self.session.flush()
-
-        for product in products:
+        for idx, status in enumerate(starter_statuses):
+            product = products[idx % len(products)]
+            order = Order(
+                customer_id=user_id,
+                carrier=carriers[idx % len(carriers)],
+                status=status,
+                total_amount=round(float(product.price), 2),
+                currency=product.currency,
+                estimated_delivery=(datetime.now(timezone.utc) + timedelta(days=2 + idx)).date(),
+            )
+            self.session.add(order)
+            await self.session.flush()
             self.session.add(
                 OrderItem(
                     order_id=order.id,
@@ -84,7 +92,9 @@ class AuthRepository:
                     unit_price=product.price,
                 )
             )
+            created_orders.append(order)
 
         await self.session.commit()
-        await self.session.refresh(order)
-        return order
+        for order in created_orders:
+            await self.session.refresh(order)
+        return created_orders

@@ -26,6 +26,7 @@ class Settings(BaseSettings):
     REFRESH_TOKEN_EXPIRY_DAYS: int
     EMAIL_TOKEN_EXPIRY_SECONDS: int
     APP_BASE_URL: str
+    FRONTEND_URL: str
     REDIS_URL: str
 
     # Email Settings (loaded from env)

@@ -19,12 +19,26 @@ async def test_signup_creates_starter_order_and_sends_verification_email(client,
     assert len(sent_emails) == 1
     assert sent_emails[0][0] == ["new_tester@example.com"]
 
-    # Starter order with items was created automatically
+    # Starter orders (5 total: 1 IN_TRANSIT, 1 SHIPPED, 3 PROCESSING) were created automatically
     async with seeded_db() as session:
         orders = list((await session.execute(select(Order))).scalars().all())
         tester_orders = [o for o in orders if o.order_number.startswith("ORD-") and o.customer_id not in ("usr_alice", "usr_suspended")]
-        assert len(tester_orders) == 1
-        assert len(tester_orders[0].items) >= 1
+        assert len(tester_orders) == 5
+        assert all(len(o.items) >= 1 for o in tester_orders)
+        statuses = [o.status.value for o in tester_orders]
+        assert statuses.count("IN_TRANSIT") == 1
+        assert statuses.count("SHIPPED") == 1
+        assert statuses.count("PROCESSING") == 3
+
+    # Verification link is single-use
+    import re
+    match = re.search(r"token=([^\"&<]+)", sent_emails[0][2])
+    assert match is not None
+    token = match.group(1)
+    first_verify = await client.get(f"/api/auth/verify/{token}")
+    assert first_verify.status_code == 200
+    second_verify = await client.get(f"/api/auth/verify/{token}")
+    assert second_verify.status_code == 401
 
 
 async def test_login_requires_verified_account(client):

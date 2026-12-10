@@ -4,7 +4,7 @@ import remarkGfm from "remark-gfm";
 
 const THINKING_STEPS = [
   "Thinking...",
-  "Consulting ERP tools...",
+  "Checking store tools...",
   "Drafting response...",
 ];
 import { Message, AuthUser, MessageRole, ToolName, HITLType, HITLStatus } from "@/lib/types";

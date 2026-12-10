@@ -152,12 +152,16 @@ export function ChatThread({
   };
 
   const handleFormSubmit = async (formData: any, orderId?: string) => {
+    if (!orderId) {
+      setErrorMessage("Missing order ID for return form submission.");
+      return;
+    }
     try {
       setErrorMessage(null);
       const res = await resumeChat(threadId, {
         form_submission: {
           widget: DeferredWidget.REFUND_DETAILS_FORM,
-          order_id: orderId || "ORD-2089",
+          order_id: orderId,
           data: formData,
         },
       });
@@ -298,7 +302,7 @@ export function ChatThread({
         >
           <input
             type="text"
-            placeholder={`Ask as ${currentUser.first_name || currentUser.username} (e.g. Where is my order ORD-1042?)...`}
+            placeholder={`Ask as ${currentUser.first_name || currentUser.username} (e.g. Where is my latest order?)...`}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             disabled={isStreaming}

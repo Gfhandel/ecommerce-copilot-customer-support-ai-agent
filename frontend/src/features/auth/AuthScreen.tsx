@@ -80,7 +80,7 @@ export function AuthScreen({ onAuthSuccess }: AuthScreenProps) {
           <div className="p-3 rounded-2xl bg-primary/10 text-primary border border-primary/20 shadow-sm">
             <Bot className="w-7 h-7" />
           </div>
-          <h1 className="text-xl font-bold tracking-tight">ERP Support Copilot</h1>
+          <h1 className="text-xl font-bold tracking-tight">E-Commerce Support Copilot</h1>
           <p className="text-xs text-muted-foreground max-w-xs">
             Sign in or create an account to access your orders, support tickets, and AI assistant.
           </p>

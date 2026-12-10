@@ -132,7 +132,7 @@ export default function Home() {
             </div>
             <div>
               <h1 className="text-sm font-bold tracking-tight flex items-center gap-2">
-                ERP Support Copilot
+                E-Commerce Support Copilot
                 <Badge variant="outline" className="text-[10px] font-mono bg-background">
                   {currentUser.role}
                 </Badge>

@@ -3,7 +3,7 @@ import "./globals.css";
 import { Providers } from "./providers";
 
 export const metadata: Metadata = {
-  title: "Mini ERP & Customer Support Copilot",
+  title: "E-Commerce Customer Support Copilot",
   description: "Feature-First Modular AI Copilot built with Next.js, TanStack Query, shadcn/ui, FastAPI & Pydantic AI",
 };
 

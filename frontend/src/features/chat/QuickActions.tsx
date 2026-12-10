@@ -20,34 +20,29 @@ interface QuickActionsProps {
 
 const CUSTOMER_QUICK_PROMPTS = [
   {
-    icon: Package,
-    label: "Track ORD-1042",
-    prompt: "Where is my order ORD-1042 and when will it arrive?",
+    icon: Sparkles,
+    label: "What Can You Do?",
+    prompt: "Tell me all that you can do for me.",
   },
   {
-    icon: Receipt,
-    label: "Order ORD-2089",
-    prompt: "Show details for order ORD-2089",
+    icon: ClipboardList,
+    label: "My Orders",
+    prompt: "Show me my recent orders",
+  },
+  {
+    icon: Package,
+    label: "Track a Package",
+    prompt: "Where is my latest shipment and when will it arrive?",
   },
   {
     icon: HelpCircle,
-    label: "Return Policy (RAG)",
+    label: "Return Policy",
     prompt: "What is your return policy window and rules for electronics?",
   },
   {
-    icon: ShieldAlert,
-    label: "Refund $349 (HITL Gate)",
-    prompt: "I need a refund of $349 for order ORD-2089",
-  },
-  {
-    icon: FileText,
-    label: "Return Form (CallDeferred)",
-    prompt: "I need the return details form to submit a damaged item claim",
-  },
-  {
-    icon: UserCheck,
-    label: "Human Handover",
-    prompt: "Please connect me with a human support agent",
+    icon: Receipt,
+    label: "Return an Item",
+    prompt: "I would like to return an item and request a refund",
   },
 ];
 

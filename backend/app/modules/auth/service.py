@@ -87,8 +87,8 @@ class AuthService:
         await self.repo.create_starter_order_for_user(new_user.id)
 
         token = create_url_safe_token({"email": new_user.email})
-        base_url = settings.APP_BASE_URL.rstrip("/")
-        link = f"{base_url}{settings.API_V1_PREFIX}/auth/verify/{token}"
+        frontend_url = settings.FRONTEND_URL.rstrip("/")
+        link = f"{frontend_url}/verify?token={token}"
         html = (
             "<h1>Verify your Email</h1>"
             f'<p>Please click this <a href="{link}">link</a> to verify your account.</p>'
@@ -108,9 +108,11 @@ class AuthService:
         if not user:
             raise ResourceNotFound(f"User '{user_email}' not found.")
 
-        if user.verified_at is None:
-            user.verified_at = datetime.now(timezone.utc)
-            user = await self.repo.update_user(user)
+        if user.verified_at is not None:
+            raise InvalidTokenError("This verification link has already been used.")
+
+        user.verified_at = datetime.now(timezone.utc)
+        user = await self.repo.update_user(user)
 
         return self.to_dto(user)
 
