@@ -37,6 +37,7 @@ export function CustomerContextSidebar({
   } = useQuery({
     queryKey: ["orders", currentUser.id],
     queryFn: () => fetchOrders(),
+    enabled: !isManager,
   });
 
   const {
@@ -48,6 +49,7 @@ export function CustomerContextSidebar({
   } = useQuery({
     queryKey: ["tickets", currentUser.id],
     queryFn: () => fetchTickets(),
+    enabled: !isManager,
   });
 
   return (
@@ -99,9 +101,11 @@ export function CustomerContextSidebar({
           </div>
         </div>
 
-        <Separator />
+        {!isManager && (
+          <>
+            <Separator />
 
-        {/* Recent Orders */}
+            {/* Recent Orders */}
         <div className="space-y-2">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
@@ -213,6 +217,8 @@ export function CustomerContextSidebar({
             </div>
           )}
         </div>
+          </>
+        )}
       </div>
 
       {/* Footer Action: RAG Document Upload */}

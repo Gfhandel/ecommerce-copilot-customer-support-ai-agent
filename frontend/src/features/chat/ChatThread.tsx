@@ -10,7 +10,22 @@ import {
   ToolName,
   ActionType,
   DeferredWidget,
+  UserRole,
 } from "@/lib/types";
+
+const ORDER_MUTATING_TOOLS = new Set([
+  "issue_refund",
+  "decide_refund",
+  "bulk_decide_refunds",
+  "update_order_status",
+  "bulk_update_order_status",
+]);
+
+const TICKET_MUTATING_TOOLS = new Set([
+  "create_support_ticket",
+  "request_human_escalation",
+  "update_ticket_status",
+]);
 import { streamChatTurn, resumeChat } from "@/lib/api";
 import { useInfiniteMessages } from "./useInfiniteMessages";
 import { ChatMessageBubble } from "./ChatMessageBubble";
@@ -114,8 +129,21 @@ export function ChatThread({
         setStreamTools([]);
         setStreamHITL(null);
 
-        // TanStack Query invalidation to keep sidebar in sync with agent actions
-        queryClient.invalidateQueries();
+        // Only refetch sidebar/admin queries when a mutating tool actually ran
+        const calledTools = new Set(accumulatedTools.map((t) => t.tool_name.toLowerCase()));
+        const isManager = currentUser.role === UserRole.MANAGER;
+        if ([...ORDER_MUTATING_TOOLS].some((name) => calledTools.has(name))) {
+          queryClient.invalidateQueries({ queryKey: ["orders"] });
+          if (isManager) {
+            queryClient.invalidateQueries({ queryKey: ["admin"] });
+          }
+        }
+        if ([...TICKET_MUTATING_TOOLS].some((name) => calledTools.has(name))) {
+          queryClient.invalidateQueries({ queryKey: ["tickets"] });
+          if (isManager) {
+            queryClient.invalidateQueries({ queryKey: ["admin", "tickets"] });
+          }
+        }
       },
       onError: (err) => {
         setIsStreaming(false);
