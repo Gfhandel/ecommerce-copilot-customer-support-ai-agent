@@ -19,6 +19,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY pyproject.toml uv.lock README.md ./
 
 # Install project dependencies into system environment
+ENV UV_HTTP_TIMEOUT=180
 RUN uv sync --frozen --no-dev --no-install-project
 
 # Copy application source code

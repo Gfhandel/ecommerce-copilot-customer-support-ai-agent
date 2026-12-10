@@ -34,6 +34,14 @@ class SupportService:
             assigned_to=rec.assigned_to,
         )
 
+    async def update_ticket_status(self, ticket_id: str, new_status: TicketStatus) -> SupportTicketDTO:
+        ticket = await self.repo.get_by_id_or_number(ticket_id.strip())
+        if not ticket:
+            raise ResourceNotFound(f"Support ticket '{ticket_id}' not found.")
+        ticket.status = new_status
+        updated = await self.repo.update(ticket)
+        return self.to_dto(updated)
+
     async def create_ticket(
         self,
         customer_id: str,

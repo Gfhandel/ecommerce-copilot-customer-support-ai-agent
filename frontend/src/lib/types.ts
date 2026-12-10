@@ -5,8 +5,8 @@ export enum UserRole {
 }
 
 export enum AuthMode {
-  LOGIN = "login",
-  SIGNUP = "signup",
+  LOGIN = "LOGIN",
+  SIGNUP = "SIGNUP",
 }
 
 export enum SeparatorOrientation {
@@ -153,7 +153,44 @@ export interface Order {
   tracking_url?: string;
   estimated_delivery?: string;
   items: OrderItem[];
+  refunds?: RefundRecord[];
+  customer_id?: string;
   created_at: string;
+}
+
+export enum RefundStatus {
+  PENDING_APPROVAL = "PENDING_APPROVAL",
+  PROCESSED = "PROCESSED",
+  REJECTED = "REJECTED",
+}
+
+export interface RefundRecord {
+  id: string;
+  order_id: string;
+  order_number?: string | null;
+  amount?: number | null;
+  reason: string;
+  status: RefundStatus;
+  approved_by?: string | null;
+  rejection_reason?: string | null;
+  auto_approved: boolean;
+  stripe_refund_id?: string | null;
+  created_at: string;
+}
+
+export enum AdminTab {
+  PENDING_REFUNDS = "PENDING_REFUNDS",
+  ORDERS = "ORDERS",
+  TICKETS = "TICKETS",
+}
+
+export enum TicketCategory {
+  GENERAL_SUPPORT = "GENERAL_SUPPORT",
+  REFUNDS = "REFUNDS",
+  HARDWARE = "HARDWARE",
+  SHIPPING = "SHIPPING",
+  ACCOUNT = "ACCOUNT",
+  HUMAN_ESCALATION = "HUMAN_ESCALATION",
 }
 
 export enum TicketStatus {
@@ -173,9 +210,11 @@ export enum TicketUrgency {
 export interface Ticket {
   id: string;
   ticket_number: string;
-  user_id: string;
+  user_id?: string;
+  customer_id?: string;
   order_id?: string;
   subject: string;
+  category: TicketCategory;
   description: string;
   urgency: TicketUrgency;
   status: TicketStatus;

@@ -4,6 +4,7 @@ from pydantic_ai import RunContext
 from pydantic_ai.exceptions import ModelRetry, ToolFailed
 from pydantic_ai.toolsets import FunctionToolset
 
+from app.core.config import settings
 from app.core.database import get_session
 from app.core.deps import ERPDeps
 from app.core.exceptions import RBACPermissionDenied
@@ -29,7 +30,7 @@ async def lookup_order(ctx: RunContext[ERPDeps], order_id: str) -> dict:
 
     cleaned_id = order_id.strip()
     upper_id = cleaned_id.upper()
-    is_order_num = bool(re.match(r"^ORD-\d{4,}$", upper_id))
+    is_order_num = bool(re.match(rf"^{re.escape(settings.ORDER_NUMBER_PREFIX)}\d+$", upper_id))
     is_uuid = bool(re.match(r"^[0-9a-fA-F-]{36}$", cleaned_id))
     if not is_order_num and not is_uuid:
         raise ModelRetry(

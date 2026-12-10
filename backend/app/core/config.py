@@ -42,6 +42,9 @@ class Settings(BaseSettings):
 
     # Business Rules (loaded from env; single source of truth for refund auto-approval)
     AUTO_APPROVE_REFUND_LIMIT: float
+    ORDER_NUMBER_PREFIX: str = "ORD-"
+    TRACKING_NUMBER_PREFIX: str = "FX-"
+    TICKET_NUMBER_PREFIX: str = "TK-"
 
     # CORS & Trusted Hosts
     CORS_ORIGINS: Union[str, List[str]] = []

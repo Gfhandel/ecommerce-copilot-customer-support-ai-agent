@@ -1,4 +1,5 @@
 import re
+from typing import List, Optional
 from pydantic_ai import RunContext
 from pydantic_ai.exceptions import ApprovalRequired, ModelRetry, ToolFailed
 from pydantic_ai.toolsets import FunctionToolset
@@ -41,7 +42,7 @@ async def issue_refund(
 
     cleaned_id = order_id.strip()
     upper_id = cleaned_id.upper()
-    is_order_num = bool(re.match(r"^ORD-\d{4,}$", upper_id))
+    is_order_num = bool(re.match(rf"^{re.escape(settings.ORDER_NUMBER_PREFIX)}\d+$", upper_id))
     is_uuid = bool(re.match(r"^[0-9a-fA-F-]{36}$", cleaned_id))
     if not is_order_num and not is_uuid:
         raise ModelRetry(
@@ -95,3 +96,78 @@ async def issue_refund(
             auto_approved=(refundable_amount <= threshold),
         )
         return result.model_dump()
+
+
+def _require_manager(ctx: RunContext[ERPDeps], action: str) -> None:
+    try:
+        ctx.deps.assert_active_verified_account(action)
+    except RBACPermissionDenied as exc:
+        raise ToolFailed(str(exc)) from exc
+    if not ctx.deps.is_manager:
+        raise ToolFailed(f"Manager/admin role required to {action}.")
+
+
+@refunds_toolset.tool
+async def list_pending_refunds(ctx: RunContext[ERPDeps]) -> list:
+    """List all refund requests currently pending manager/admin approval.
+
+    Only available to MANAGER/admin users.
+    """
+    _require_manager(ctx, "view pending refunds")
+    async with get_session() as session:
+        refund_service = RefundService(RefundRepository(session))
+        pending = await refund_service.list_pending_refunds()
+        return [p.model_dump(mode="json") for p in pending]
+
+
+@refunds_toolset.tool
+async def decide_refund(
+    ctx: RunContext[ERPDeps],
+    refund_or_order_id: str,
+    approved: bool,
+    denial_reason: Optional[str] = None,
+) -> dict:
+    """Approve or reject a single pending refund by refund ID or order number (e.g. ORD-2089).
+
+    Only available to MANAGER/admin users.
+    """
+    _require_manager(ctx, "approve or reject refunds")
+    async with get_session() as session:
+        refund_service = RefundService(RefundRepository(session))
+        try:
+            refund_id = await refund_service.resolve_pending_refund_id(refund_or_order_id)
+            if approved:
+                res = await refund_service.approve_refund(refund_id=refund_id, manager_id=ctx.deps.user_id)
+            else:
+                res = await refund_service.reject_refund(
+                    refund_id=refund_id,
+                    manager_id=ctx.deps.user_id,
+                    denial_reason=denial_reason or "Rejected by manager via copilot",
+                )
+            return res.model_dump(mode="json")
+        except Exception as exc:
+            raise ToolFailed(f"Could not decide refund '{refund_or_order_id}': {exc}") from exc
+
+
+@refunds_toolset.tool
+async def bulk_decide_refunds(
+    ctx: RunContext[ERPDeps],
+    approved: bool,
+    refund_or_order_ids: Optional[List[str]] = None,
+    decide_all_pending: bool = False,
+    denial_reason: Optional[str] = None,
+) -> dict:
+    """Approve or reject multiple pending refunds in bulk (or all pending refunds).
+
+    Only available to MANAGER/admin users.
+    """
+    _require_manager(ctx, "bulk approve or reject refunds")
+    async with get_session() as session:
+        refund_service = RefundService(RefundRepository(session))
+        return await refund_service.bulk_decide_refunds(
+            manager_id=ctx.deps.user_id,
+            approved=approved,
+            identifiers=refund_or_order_ids,
+            decide_all=decide_all_pending,
+            denial_reason=denial_reason,
+        )

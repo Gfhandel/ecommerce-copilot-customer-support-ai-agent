@@ -1,8 +1,9 @@
 from datetime import date, datetime, timezone
 from uuid6 import uuid7
 from typing import TYPE_CHECKING, List
-from sqlalchemy import Date, DateTime, Enum as SAEnum, Float, ForeignKey, Integer, String
+from sqlalchemy import Date, DateTime, Enum as SAEnum, Float, ForeignKey, Integer, String, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+from app.core.config import settings
 from app.core.database import Base
 from app.modules.orders.enums import OrderCarrier, OrderStatus
 from app.modules.products.models import Currency
@@ -16,7 +17,13 @@ class Order(Base):
     __tablename__ = "orders"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid7()))
-    order_number: Mapped[str] = mapped_column(String(32), unique=True, nullable=False, index=True)
+    order_number: Mapped[str] = mapped_column(
+        String(32),
+        unique=True,
+        nullable=False,
+        index=True,
+        server_default=text(f"'{settings.ORDER_NUMBER_PREFIX}' || nextval('order_number_seq')::text"),
+    )
     customer_id: Mapped[str] = mapped_column(
         String(36),
         ForeignKey("users.id", ondelete="RESTRICT"),
@@ -28,7 +35,13 @@ class Order(Base):
         nullable=False,
     )
     # Shipping carrier parcel tracking number (e.g. FedEx/UPS/DHL), distinct from store order_number
-    tracking_number: Mapped[str] = mapped_column(String(64), unique=True, nullable=False, index=True)
+    tracking_number: Mapped[str] = mapped_column(
+        String(64),
+        unique=True,
+        nullable=False,
+        index=True,
+        server_default=text(f"'{settings.TRACKING_NUMBER_PREFIX}' || nextval('tracking_number_seq')::text"),
+    )
     status: Mapped[OrderStatus] = mapped_column(
         SAEnum(OrderStatus, values_callable=lambda e: [m.value for m in e], native_enum=False, length=32),
         default=OrderStatus.PROCESSING,

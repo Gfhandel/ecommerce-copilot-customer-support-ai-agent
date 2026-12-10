@@ -1,5 +1,6 @@
 from datetime import date, datetime, timezone
 import os
+import secrets
 
 if os.environ.get("RUN_LLM_EVALS") == "1":
     from app.core.config import settings
@@ -78,6 +79,17 @@ async def seed_test_db() -> None:
 
     if test_engine.dialect.name == "sqlite":
         SupportTicket.__table__.c.ticket_number.server_default = None
+        Order.__table__.c.order_number.server_default = None
+        Order.__table__.c.tracking_number.server_default = None
+        from sqlalchemy.schema import ColumnDefault
+        if Order.__table__.c.order_number.default is None:
+            Order.__table__.c.order_number.default = ColumnDefault(
+                lambda: f"ORD-{secrets.randbelow(900000) + 100000}"
+            )
+        if Order.__table__.c.tracking_number.default is None:
+            Order.__table__.c.tracking_number.default = ColumnDefault(
+                lambda: f"FX-{secrets.token_hex(6).upper()}"
+            )
 
     async with test_engine.begin() as conn:
         await conn.run_sync(Base.metadata.drop_all)

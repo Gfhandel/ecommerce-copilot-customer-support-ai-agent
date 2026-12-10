@@ -3,6 +3,7 @@ from typing import Optional
 from uuid6 import uuid7
 from sqlalchemy import DateTime, Enum as SAEnum, ForeignKey, String, text
 from sqlalchemy.orm import Mapped, mapped_column
+from app.core.config import settings
 from app.core.database import Base
 from app.modules.support.enums import TicketCategory, TicketStatus, TicketUrgency
 
@@ -16,7 +17,7 @@ class SupportTicket(Base):
         unique=True,
         nullable=False,
         index=True,
-        server_default=text("'TK-' || nextval('ticket_number_seq')::text"),
+        server_default=text(f"'{settings.TICKET_NUMBER_PREFIX}' || nextval('ticket_number_seq')::text"),
     )
     customer_id: Mapped[str] = mapped_column(
         String(36),

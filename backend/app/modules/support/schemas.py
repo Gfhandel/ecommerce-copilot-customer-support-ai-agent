@@ -25,6 +25,10 @@ class CreateTicketRequest(BaseModel):
     urgency: Optional[TicketUrgency] = None
 
 
+class UpdateTicketStatusRequest(BaseModel):
+    status: TicketStatus
+
+
 class EscalationRequest(BaseModel):
     reason: str = Field(..., min_length=3)
     urgency: TicketUrgency = Field(default=TicketUrgency.HIGH)

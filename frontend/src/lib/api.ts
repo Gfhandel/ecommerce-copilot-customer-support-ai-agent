@@ -5,10 +5,12 @@ import {
   LoginResponse,
   Message,
   Order,
+  RefundRecord,
   SSEEventType,
   SignupPayload,
   SignupResponse,
   Ticket,
+  TicketStatus,
   ToolExecutionBadge,
 } from "./types";
 
@@ -190,6 +192,44 @@ export async function fetchOrders(): Promise<Order[]> {
 export async function fetchTickets(): Promise<Ticket[]> {
   const res = await authFetch("/support/tickets");
   if (!res.ok) throw new Error(await extractErrorMessage(res, "Failed to fetch tickets"));
+  return res.json();
+}
+
+export async function fetchAllTickets(): Promise<Ticket[]> {
+  const res = await authFetch("/support/tickets/all");
+  if (!res.ok) throw new Error(await extractErrorMessage(res, "Failed to fetch all tickets"));
+  return res.json();
+}
+
+export async function updateTicketStatus(ticketId: string, status: TicketStatus): Promise<Ticket> {
+  const res = await authFetch(`/support/tickets/${ticketId}/status`, {
+    method: "PATCH",
+    body: JSON.stringify({ status }),
+  });
+  if (!res.ok) throw new Error(await extractErrorMessage(res, "Failed to update ticket status"));
+  return res.json();
+}
+
+export async function fetchPendingRefunds(): Promise<RefundRecord[]> {
+  const res = await authFetch("/refunds/pending");
+  if (!res.ok) throw new Error(await extractErrorMessage(res, "Failed to fetch pending refunds"));
+  return res.json();
+}
+
+export async function approveRefund(refundId: string) {
+  const res = await authFetch(`/refunds/${refundId}/approve`, {
+    method: "POST",
+  });
+  if (!res.ok) throw new Error(await extractErrorMessage(res, "Failed to approve refund"));
+  return res.json();
+}
+
+export async function rejectRefund(refundId: string, denialReason: string) {
+  const res = await authFetch(`/refunds/${refundId}/reject`, {
+    method: "POST",
+    body: JSON.stringify({ denial_reason: denialReason }),
+  });
+  if (!res.ok) throw new Error(await extractErrorMessage(res, "Failed to reject refund"));
   return res.json();
 }
 

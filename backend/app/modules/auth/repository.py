@@ -1,5 +1,4 @@
 from datetime import datetime, timedelta, timezone
-import secrets
 from typing import Optional
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -49,15 +48,11 @@ class AuthRepository:
         if not products:
             return None
 
-        suffix = f"{secrets.randbelow(900000) + 100000}"
-        tracking_suffix = secrets.token_hex(6).upper()
         total_amount = round(sum(p.price for p in products), 2)
 
         order = Order(
-            order_number=f"ORD-{suffix}",
             customer_id=user_id,
             carrier=OrderCarrier.FEDEX,
-            tracking_number=f"FX-{tracking_suffix}",
             status=OrderStatus.DELIVERED,
             total_amount=total_amount,
             currency=products[0].currency,

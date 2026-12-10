@@ -7,6 +7,7 @@ from app.modules.support.schemas import (
     EscalationRequest,
     EscalationResult,
     SupportTicketDTO,
+    UpdateTicketStatusRequest,
 )
 from app.modules.support.service import SupportService, get_support_service
 
@@ -45,6 +46,18 @@ async def create_ticket(
         description=payload.description,
         urgency=payload.urgency,
     )
+
+
+@router.patch("/tickets/{ticket_id}/status", response_model=SupportTicketDTO)
+async def update_ticket_status(
+    ticket_id: str,
+    payload: UpdateTicketStatusRequest,
+    deps: ERPDeps = Depends(get_erp_deps),
+    service: SupportService = Depends(get_support_service),
+):
+    if not deps.is_manager:
+        raise RBACPermissionDenied("Manager role required to update support ticket status.")
+    return await service.update_ticket_status(ticket_id=ticket_id, new_status=payload.status)
 
 
 @router.post("/escalate", response_model=EscalationResult)

@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import { useQueryClient } from "@tanstack/react-query";
-import { AuthUser } from "@/lib/types";
+import { AuthUser, UserRole } from "@/lib/types";
 import { clearTokens, getAccessToken, getCurrentUser, logout } from "@/lib/api";
 import { AuthScreen } from "@/features/auth/AuthScreen";
 import { CustomerContextSidebar } from "@/features/support/CustomerContextSidebar";
@@ -144,6 +145,14 @@ export default function Home() {
           </div>
 
           <div className="flex items-center gap-2">
+            {currentUser.role === UserRole.MANAGER && (
+              <Link href="/admin">
+                <Button variant="outline" size="sm" className="text-xs h-8 gap-1.5">
+                  <ShieldCheck className="w-3.5 h-3.5 text-primary" />
+                  Admin Panel
+                </Button>
+              </Link>
+            )}
             <div className="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 text-[11px] font-medium">
               <ShieldCheck className="w-3.5 h-3.5" />
               <span>Authenticated</span>
