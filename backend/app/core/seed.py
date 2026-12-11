@@ -1,4 +1,5 @@
-from app.core.database import Base, engine
+import asyncio
+
 from app.core.seeder import seed_database_if_empty
 from app.modules.auth.models import User  # noqa: F401
 from app.modules.knowledge_base.models import KBActiveVersion, KBChunk, KBDocument  # noqa: F401
@@ -9,9 +10,11 @@ from app.modules.support.models import SupportTicket  # noqa: F401
 from app.modules.threads.models import ChatMessage, ThreadMetadata  # noqa: F401
 
 
-async def init_database() -> None:
-    """Create database tables if they do not exist and run initial seeding."""
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
-
+async def main() -> None:
+    """CLI entrypoint to seed initial data on demand (similar to `php artisan db:seed`)."""
     await seed_database_if_empty()
+    print("Database seeding completed.")
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

@@ -4,7 +4,6 @@ from fastapi import FastAPI
 from app.core.config import settings
 from app.core.database import engine
 from app.core.exceptions import register_exception_handlers
-from app.core.init_db import init_database
 from app.core.middleware import register_middleware
 from app.core.observability import configure_logfire
 from app.modules.auth.router import router as auth_router
@@ -19,8 +18,7 @@ from app.modules.copilot.router import router as copilot_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    await init_database()
-    print(f"{settings.PROJECT_NAME} backend initialized with PostgreSQL/SQLAlchemy.")
+    print(f"{settings.PROJECT_NAME} backend started.")
     yield
     print("Shutting down backend.")
 

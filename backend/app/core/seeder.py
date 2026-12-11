@@ -1,249 +1,89 @@
-import hashlib
-from datetime import date, datetime, timezone
+from datetime import datetime, timezone
 from sqlalchemy import func, select
 from app.core.database import get_session
 from app.core.deps import UserRole
 from app.modules.auth.models import User
 from app.modules.auth.utils import generate_passwd_hash
-from app.modules.knowledge_base.models import KBActiveVersion, KBChunk, KBDocument
-from app.modules.orders.models import Order, OrderCarrier, OrderItem, OrderStatus
 from app.modules.products.models import Currency, Product
-from app.modules.support.enums import TicketCategory, TicketStatus, TicketUrgency
-from app.modules.support.models import SupportTicket
 
 
 async def seed_database_if_empty() -> None:
-    """Populate initial e-commerce dummy data if the database is empty."""
+    """Seed the manager account and product catalog idempotently."""
     async with get_session() as session:
-        order_count_stmt = select(func.count(Order.id))
-        order_count = (await session.execute(order_count_stmt)).scalar() or 0
-        if order_count > 0:
-            return
-
         now = datetime.now(timezone.utc)
-        demo_password_hash = generate_passwd_hash("password123")
-        users = [
-            User(
-                id="usr_alice",
-                username="alice",
-                email="alice@techcorp.io",
-                first_name="Alice",
-                last_name="Johnson",
-                role=UserRole.CUSTOMER,
-                password_hash=demo_password_hash,
-                verified_at=now,
-            ),
-            User(
-                id="usr_bob",
-                username="bob",
-                email="bob@acme.org",
-                first_name="Bob",
-                last_name="Smith",
-                role=UserRole.CUSTOMER,
-                password_hash=demo_password_hash,
-                verified_at=now,
-            ),
-            User(
-                id="usr_carol",
-                username="carol",
-                email="carol.lead@techcorp.io",
-                first_name="Carol",
-                last_name="Martinez",
-                role=UserRole.MANAGER,
-                password_hash=demo_password_hash,
-                verified_at=now,
-            ),
-            User(
-                id="usr_david",
-                username="david",
-                email="david@globex.com",
-                first_name="David",
-                last_name="Brown",
-                role=UserRole.CUSTOMER,
-                password_hash=demo_password_hash,
-                verified_at=now,
-            ),
-        ]
-        for u in users:
-            session.add(u)
 
-        prod_kb = Product(
-            sku="KB-RGB-01",
-            slug="mechanical-keyboard-rgb",
-            name="Mechanical Keyboard RGB",
-            description="Tactile mechanical gaming keyboard with per-key RGB lighting.",
-            price=69.50,
-            currency=Currency.USD,
-            stock_quantity=42,
-            created_at=datetime(2026, 11, 1, 10, 0, 0, tzinfo=timezone.utc),
-        )
-        prod_dp = Product(
-            sku="DP-EXT-01",
-            slug="extended-desk-pad",
-            name="Extended Desk Pad",
-            description="Water-resistant stitched-edge XXL desk mat.",
-            price=15.00,
-            currency=Currency.USD,
-            stock_quantity=120,
-            created_at=datetime(2026, 11, 1, 10, 0, 0, tzinfo=timezone.utc),
-        )
-        prod_mn = Product(
-            sku="MN-4K-144",
-            slug="27-inch-4k-144hz-gaming-monitor",
-            name="27-inch 4K 144Hz Gaming Monitor",
-            description="IPS 1ms UHD 144Hz HDR gaming display.",
-            price=349.00,
-            currency=Currency.USD,
-            stock_quantity=15,
-            created_at=datetime(2026, 11, 1, 10, 0, 0, tzinfo=timezone.utc),
-        )
-        prod_lp = Product(
-            sku="LP-PRO-32",
-            slug="pro-ultra-laptop-32gb-ram",
-            name="Pro Ultra Laptop 32GB RAM",
-            description="16-inch workstation laptop with 32GB unified memory.",
-            price=1299.00,
-            currency=Currency.USD,
-            stock_quantity=8,
-            created_at=datetime(2026, 11, 1, 10, 0, 0, tzinfo=timezone.utc),
-        )
-        prod_dk = Product(
-            sku="DK-ERG-01",
-            slug="ergonomic-standing-desk",
-            name="Ergonomic Standing Desk",
-            description="Dual-motor sit-stand desk frame with bamboo top.",
-            price=450.00,
-            currency=Currency.USD,
-            stock_quantity=19,
-            created_at=datetime(2026, 11, 1, 10, 0, 0, tzinfo=timezone.utc),
-        )
-        session.add_all([prod_kb, prod_dp, prod_mn, prod_lp, prod_dk])
-        await session.flush()
+        existing_manager = (
+            await session.execute(select(User).where(User.email == "manager@manager.com"))
+        ).scalar_one_or_none()
 
-        ord_1042 = Order(
-            order_number="ORD-1042",
-            customer_id="usr_alice",
-            carrier=OrderCarrier.FEDEX,
-            tracking_number="FX-8931201948US",
-            status=OrderStatus.IN_TRANSIT,
-            total_amount=84.50,
-            currency=Currency.USD,
-            estimated_delivery=date(2026, 12, 2),
-            created_at=datetime(2026, 11, 20, 10, 20, 0, tzinfo=timezone.utc),
-        )
-        ord_2089 = Order(
-            order_number="ORD-2089",
-            customer_id="usr_alice",
-            carrier=OrderCarrier.UPS,
-            tracking_number="UPS-449102837190",
-            status=OrderStatus.DELIVERED,
-            total_amount=349.00,
-            currency=Currency.USD,
-            estimated_delivery=date(2026, 11, 25),
-            created_at=datetime(2026, 11, 22, 14, 50, 0, tzinfo=timezone.utc),
-        )
-        ord_3011 = Order(
-            order_number="ORD-3011",
-            customer_id="usr_bob",
-            carrier=OrderCarrier.DHL,
-            tracking_number="DHL-992104812",
-            status=OrderStatus.PROCESSING,
-            total_amount=1299.00,
-            currency=Currency.USD,
-            estimated_delivery=date(2026, 12, 5),
-            created_at=datetime(2026, 11, 24, 9, 25, 0, tzinfo=timezone.utc),
-        )
-        ord_9001 = Order(
-            order_number="ORD-9001",
-            customer_id="usr_david",
-            carrier=OrderCarrier.FEDEX,
-            tracking_number="FX-7710293847US",
-            status=OrderStatus.DELIVERED,
-            total_amount=450.00,
-            currency=Currency.USD,
-            estimated_delivery=date(2026, 11, 25),
-            created_at=datetime(2026, 11, 25, 12, 5, 0, tzinfo=timezone.utc),
-        )
-        session.add_all([ord_1042, ord_2089, ord_3011, ord_9001])
-        await session.flush()
-
-        order_items = [
-            OrderItem(order_id=ord_1042.id, product_id=prod_kb.id, quantity=1, unit_price=69.50),
-            OrderItem(order_id=ord_1042.id, product_id=prod_dp.id, quantity=1, unit_price=15.00),
-            OrderItem(order_id=ord_2089.id, product_id=prod_mn.id, quantity=1, unit_price=349.00),
-            OrderItem(order_id=ord_3011.id, product_id=prod_lp.id, quantity=1, unit_price=1299.00),
-            OrderItem(order_id=ord_9001.id, product_id=prod_dk.id, quantity=1, unit_price=450.00),
-        ]
-        for oi in order_items:
-            session.add(oi)
-
-        tickets = [
-            SupportTicket(
-                customer_id="usr_alice",
-                subject="RGB Keyboard Firmware Configuration",
-                category=TicketCategory.HARDWARE,
-                description="Customer requested Linux driver download link for mechanical keyboard RGB lighting profiles.",
-                urgency=TicketUrgency.LOW,
-                status=TicketStatus.RESOLVED,
-                created_at=datetime(2026, 11, 21, 11, 0, 0, tzinfo=timezone.utc),
-                assigned_to="usr_carol",
-            ),
-        ]
-        for t in tickets:
-            session.add(t)
-
-        session.add(KBActiveVersion(id=1, active_version="v1"))
-
-        seed_kb = [
-            (
-                "kb_ret_01",
-                "Return & Refund Policy",
-                "Customers can return eligible items within 30 days of delivery in original packaging. "
-                "Refunds of $100 or less are auto-approved upon return initiation. Refunds exceeding $100 "
-                "require explicit manager approval. Damaged on arrival items are eligible for immediate replacement "
-                "or full refund regardless of delivery date.",
-            ),
-            (
-                "kb_ship_01",
-                "Shipping & Delivery Times",
-                "Standard shipping takes 3-5 business days. Express shipping takes 1-2 business days. "
-                "Orders over $50 qualify for free standard shipping. Tracking numbers are generated within "
-                "24 hours of dispatch via FedEx, UPS, or DHL.",
-            ),
-            (
-                "kb_warr_01",
-                "Hardware Warranty Coverage",
-                "All electronics and peripherals carry a 1-year limited hardware warranty covering manufacturing "
-                "defects. Physical damage or water exposure is not covered. Extended warranty can be added within "
-                "14 days of purchase.",
-            ),
-            (
-                "kb_esc_01",
-                "Customer Support Escalation Guidelines",
-                "If a customer request cannot be satisfied by standard tools, or requires exception handling, "
-                "agents should issue a human escalation request. Escalated tickets receive high priority and "
-                "a human support specialist will respond within 15 minutes.",
-            ),
-        ]
-        policies_doc = KBDocument(
-            slug="doc_policies",
-            title="Store Policies & Guidelines",
-            created_at=now,
-        )
-        session.add(policies_doc)
-        await session.flush()
-
-        for _, title, content in seed_kb:
-            chunk_hash = hashlib.sha256(content.encode()).hexdigest()
+        if existing_manager is None:
             session.add(
-                KBChunk(
-                    document_id=policies_doc.id,
-                    title=title,
-                    content=content,
-                    version="v1",
-                    chunk_hash=chunk_hash,
-                    created_at=now,
+                User(
+                    id="usr_manager",
+                    username="manager",
+                    email="manager@manager.com",
+                    first_name="Store",
+                    last_name="Manager",
+                    role=UserRole.MANAGER,
+                    password_hash=generate_passwd_hash("password123"),
+                    verified_at=now,
                 )
             )
+
+        product_count = (await session.execute(select(func.count(Product.id)))).scalar() or 0
+        if product_count == 0:
+            products = [
+                Product(
+                    sku="KB-RGB-01",
+                    slug="mechanical-keyboard-rgb",
+                    name="Mechanical Keyboard RGB",
+                    description="Tactile mechanical gaming keyboard with per-key RGB lighting.",
+                    price=69.50,
+                    currency=Currency.USD,
+                    stock_quantity=42,
+                    created_at=datetime(2026, 11, 1, 10, 0, 0, tzinfo=timezone.utc),
+                ),
+                Product(
+                    sku="DP-EXT-01",
+                    slug="extended-desk-pad",
+                    name="Extended Desk Pad",
+                    description="Water-resistant stitched-edge XXL desk mat.",
+                    price=15.00,
+                    currency=Currency.USD,
+                    stock_quantity=120,
+                    created_at=datetime(2026, 11, 1, 10, 0, 0, tzinfo=timezone.utc),
+                ),
+                Product(
+                    sku="MN-4K-144",
+                    slug="27-inch-4k-144hz-gaming-monitor",
+                    name="27-inch 4K 144Hz Gaming Monitor",
+                    description="IPS 1ms UHD 144Hz HDR gaming display.",
+                    price=349.00,
+                    currency=Currency.USD,
+                    stock_quantity=15,
+                    created_at=datetime(2026, 11, 1, 10, 0, 0, tzinfo=timezone.utc),
+                ),
+                Product(
+                    sku="LP-PRO-32",
+                    slug="pro-ultra-laptop-32gb-ram",
+                    name="Pro Ultra Laptop 32GB RAM",
+                    description="16-inch workstation laptop with 32GB unified memory.",
+                    price=1299.00,
+                    currency=Currency.USD,
+                    stock_quantity=8,
+                    created_at=datetime(2026, 11, 1, 10, 0, 0, tzinfo=timezone.utc),
+                ),
+                Product(
+                    sku="DK-ERG-01",
+                    slug="ergonomic-standing-desk",
+                    name="Ergonomic Standing Desk",
+                    description="Dual-motor sit-stand desk frame with bamboo top.",
+                    price=450.00,
+                    currency=Currency.USD,
+                    stock_quantity=19,
+                    created_at=datetime(2026, 11, 1, 10, 0, 0, tzinfo=timezone.utc),
+                ),
+            ]
+            session.add_all(products)
 
         await session.commit()

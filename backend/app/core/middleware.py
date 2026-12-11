@@ -33,12 +33,13 @@ def register_middleware(app: FastAPI) -> None:
         print(message)
         return response
 
+    allowed_origins = settings.cors_origins_list
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=settings.cors_origins_list or ["*"],
+        allow_origins=allowed_origins,
         allow_methods=["*"],
         allow_headers=["*"],
-        allow_credentials=True,
+        allow_credentials=bool(allowed_origins),
     )
 
     app.add_middleware(

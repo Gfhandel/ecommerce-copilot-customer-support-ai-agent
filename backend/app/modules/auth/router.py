@@ -4,6 +4,7 @@ from fastapi import APIRouter, Body, Depends, status
 
 from app.core.celery_tasks import send_email
 from app.core.deps import UserRole
+from app.core.rate_limit import rate_limit
 from app.core.schemas import APIResponse
 from app.modules.auth.dependencies import (
     AccessTokenBearer,
@@ -41,7 +42,12 @@ async def send_mail(
     return APIResponse(message="Email sent successfully") # email queued
 
 
-@router.post("/signup", status_code=status.HTTP_201_CREATED, response_model=APIResponse[Dict[str, str]])
+@router.post(
+    "/signup",
+    status_code=status.HTTP_201_CREATED,
+    response_model=APIResponse[Dict[str, str]],
+    dependencies=[Depends(rate_limit("auth_signup", max_requests=10, window_seconds=60))],
+)
 async def create_user_account(
     payload: UserCreateRequest,
     service: AuthService = Depends(get_auth_service),
@@ -68,7 +74,11 @@ async def verify_user_account(
     )
 
 
-@router.post("/login", response_model=TokenPairResponse)
+@router.post(
+    "/login",
+    response_model=TokenPairResponse,
+    dependencies=[Depends(rate_limit("auth_login", max_requests=15, window_seconds=60))],
+)
 async def login_user(
     payload: UserLoginRequest,
     service: AuthService = Depends(get_auth_service),
@@ -109,7 +119,11 @@ async def revoke_token(
     return APIResponse(message="Logged out successfully")
 
 
-@router.post("/password-reset-request", response_model=APIResponse)
+@router.post(
+    "/password-reset-request",
+    response_model=APIResponse,
+    dependencies=[Depends(rate_limit("auth_password_reset", max_requests=5, window_seconds=60))],
+)
 async def password_reset_request(
     payload: PasswordResetRequest,
     service: AuthService = Depends(get_auth_service),

@@ -7,6 +7,7 @@ from fastapi.responses import StreamingResponse
 from pydantic_ai.exceptions import ModelAPIError, ModelHTTPError, ModelUnavailableError
 
 from app.core.deps import SupportDeps, get_support_deps
+from app.core.rate_limit import rate_limit
 from app.modules.copilot import agent
 from app.modules.copilot.guardrails import (
     filter_output_guardrails,
@@ -22,7 +23,14 @@ from app.modules.threads.enums import HITLStatus, MessageRole, ToolExecutionStat
 from app.modules.threads.schemas import HITLActionDTO, ToolExecutionBadgeDTO
 from app.modules.threads.service import ThreadService, get_thread_service
 
-router = APIRouter(prefix="/copilot", tags=["Copilot"], dependencies=[Depends(get_support_deps)])
+router = APIRouter(
+    prefix="/copilot",
+    tags=["Copilot"],
+    dependencies=[
+        Depends(get_support_deps),
+        Depends(rate_limit("copilot", max_requests=30, window_seconds=60)),
+    ],
+)
 logger = logging.getLogger(__name__)
 
 
