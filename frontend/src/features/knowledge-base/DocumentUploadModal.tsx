@@ -82,7 +82,7 @@ export function DocumentUploadModal({
             Ingest Knowledge Base Document
           </DialogTitle>
           <DialogDescription className="text-xs">
-            Upload a policy file (.txt, .md, .pdf up to 5 MB) or paste text to chunk, embed, and atomically update the knowledge base.
+            Upload a policy file (.txt, .md, .pdf up to 5 MB) or paste text. This replaces the knowledge base: existing embeddings are removed and only this document is embedded.
           </DialogDescription>
         </DialogHeader>
 
@@ -97,7 +97,7 @@ export function DocumentUploadModal({
               <div className="grid grid-cols-2 gap-2 pt-2 border-t border-emerald-500/20 font-mono text-[11px]">
                 <div>Active Version: <strong>{result.active_version}</strong></div>
                 <div>Chunks Created: <strong>{result.chunks_created}</strong></div>
-                <div>Reused Embeddings: <strong>{result.reused_embeddings}</strong></div>
+                <div>Previous Embeddings: <strong>cleared</strong></div>
                 <div>New Embeddings: <strong>{result.new_embeddings}</strong></div>
               </div>
             </div>
@@ -109,7 +109,7 @@ export function DocumentUploadModal({
           </div>
         ) : (
           <form onSubmit={handleUpload} className="space-y-3 pt-2">
-            <div className="grid grid-cols-2 gap-1.5 p-1 rounded-lg bg-muted">
+            <div className="grid grid-cols-4 gap-1.5 p-1 rounded-lg bg-muted">
               <button
                 type="button"
                 onClick={() => {
@@ -124,21 +124,6 @@ export function DocumentUploadModal({
               >
                 <UploadCloud className="w-3.5 h-3.5" />
                 Upload File
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setMode(UploadMode.TEXT);
-                  setError(null);
-                }}
-                className={`flex items-center justify-center gap-1.5 rounded-md py-1.5 text-xs font-medium transition-colors ${
-                  mode === UploadMode.TEXT
-                    ? "bg-background text-foreground shadow-sm"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                <FileText className="w-3.5 h-3.5" />
-                Paste Text
               </button>
             </div>
 

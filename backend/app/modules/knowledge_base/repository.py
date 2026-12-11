@@ -1,5 +1,5 @@
 from typing import List, Optional
-from sqlalchemy import or_, select
+from sqlalchemy import delete, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -71,6 +71,17 @@ class KnowledgeBaseRepository:
             doc.title = title
 
         return doc
+
+    async def clear_vector_store(self, keep_document_id: str) -> int:
+        """Delete every chunk embedding and every document except the one being ingested.
+
+        Runs in the caller's transaction so a failed embed rolls the store back.
+        """
+        chunk_result = await self.session.execute(delete(KBChunk))
+        await self.session.execute(
+            delete(KBDocument).where(KBDocument.id != keep_document_id)
+        )
+        return int(chunk_result.rowcount or 0)
 
     async def save_version_with_chunks(
         self,

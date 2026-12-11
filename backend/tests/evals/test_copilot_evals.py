@@ -534,6 +534,8 @@ async def test_11_atomic_rag_reindexing_and_version_swap():
         content=raw_doc,
     )
     assert result.chunks_created > 0
+    assert result.reused_embeddings == 0
+    assert result.new_embeddings == result.chunks_created
     assert result.active_version > "v1"
 
     async with TestSessionLocal() as session:
@@ -541,6 +543,15 @@ async def test_11_atomic_rag_reindexing_and_version_swap():
         res = await session.execute(stmt)
         active_ver = res.scalar_one()
         assert active_ver.active_version == result.active_version
+
+        docs = list((await session.execute(select(KBDocument))).scalars().all())
+        chunks = list((await session.execute(select(KBChunk))).scalars().all())
+        assert len(docs) == 1
+        assert docs[0].slug == "doc_warranty_v2"
+        assert chunks
+        assert {c.document_id for c in chunks} == {docs[0].id}
+        assert {c.chunk_hash for c in chunks}.isdisjoint({"dummy_hash_1", "dummy_hash_2"})
+        assert all(c.embedding is not None for c in chunks)
 
 
 @pytest.mark.asyncio
