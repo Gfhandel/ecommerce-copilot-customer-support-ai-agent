@@ -1,9 +1,9 @@
 # E-COMMERCE SUPPORT STORE
 ## Customer Policies, Terms & Conditions
 
-**Document Version:** 1.0  
+**Document Version:** 1.1  
 **Effective Date:** December 10, 2026  
-**Last Updated:** December 10, 2026  
+**Last Updated:** December 11, 2026  
 **Business Name:** E-Commerce Support Store  
 **Website:** http://localhost:3000  
 **Customer Support:** support@example.com  
@@ -102,13 +102,13 @@ Carriers make up to **two delivery attempts**.
 E-Commerce Support Store is committed to fair, transparent returns and refunds.
 
 ### 8.1 Standard 30-Day Return Window
-Customers may request a return within **30 calendar days of delivery (`DELIVERED`)**.
+Customers may request a return within **30 calendar days of delivery (`DELIVERED`)**. **Orders older than 30 calendar days cannot be refunded.**
 
 ### 8.2 Eligible Return Conditions
-An order is eligible for return and refund if:
+An order may qualify for return and refund approval if:
 - The item arrived **damaged on arrival (DOA)** or defective.
 - The item exhibits a **manufacturing defect** within the 30-day window.
-- The **wrong item** was delivered or essential accessories were missing from the box.
+- The **wrong (incorrect) item** was delivered or essential accessories were missing from the box.
 - An **unopened / unused** item is returned in original packaging within the 30-day window.
 
 ### 8.3 Required Return Details for Delivered Orders
@@ -116,23 +116,24 @@ For any **`DELIVERED`** order, the customer already holds the physical item. The
 1. The customer must provide **item condition**, **refund reason**, and confirmation of **damage/condition photos** via the interactive **Return Details Form**.
 2. Refunds are **not** issued blindly on delivered orders without collecting return condition details.
 
-### 8.4 Non-Eligible Returns (Accidental Damage & Misuse)
-The following situations are **not** covered under standard returns or refunds:
+### 8.4 Non-Eligible Returns (Final Sale, Expired Window, Accidental Damage & Misuse)
+The following situations are **not** eligible for returns or refunds:
+- **Final sale items:** Items marked as **Final Sale** (including clearance or non-returnable promotional items) are **not eligible for refunds**.
+- **Orders older than 30 calendar days:** Any order past the defined 30-day return window cannot be refunded.
 - **Accidental physical damage** caused after delivery (e.g., drops, cracked screens, liquid spills, or damage caused by family members/pets).
 - Missing original packaging or accessories due to customer negligence.
-- Requests submitted **after the 30-day return window** without a manager-approved exception.
 - Products showing signs of unauthorized repair, tampering, or modification.
 - Opened consumable accessories or redeemed digital software licenses.
 
-Customers whose cases fall outside standard eligibility may still request **Human Escalation** so a Support Manager can review whether a discretionary exception applies.
-
-### 8.5 Refund Approval Thresholds (Automated vs. Manager Review)
-E-Commerce Support Store applies a two-tier refund approval workflow:
-1. **Auto-Approved Refunds (Up to $100.00)**:
-   - Eligible refund requests with an order total of **$100.00 or less** are **auto-approved** immediately once return details are verified, and processed via Stripe (`re_...`).
-2. **Manager-Reviewed Refunds (Above $100.00)**:
-   - Any refund request exceeding **$100.00** (for example, a $349.00 monitor) is placed in **`PENDING_APPROVAL`** status and routed to a **Support Manager** for review.
+### 8.5 Refund Approval Thresholds & Escalation Rules
+E-Commerce Support Store applies a structured refund approval and escalation workflow:
+1. **Auto-Approved Refunds (Up to $500.00):**
+   - Eligible refund requests with an order total of **$500.00 or less** are **auto-approved** immediately once return details are verified, and processed via Stripe (`re_...`).
+2. **Human-Reviewed Refunds (Above $500.00):**
+   - Any refund request exceeding **$500.00** (for example, a $649.00 workstation monitor) is placed in **`PENDING_APPROVAL`** status and routed to a **Support Manager** for **human review**.
    - A Manager may **Approve** (processing the Stripe refund) or **Reject** (providing a written rejection reason).
+3. **Mandatory Escalation for Suspicious or Conflicting Requests:**
+   - Any refund request that appears **suspicious** (e.g., potential fraud, repeated abnormal claims, or mismatched account/order details) or **conflicting** (e.g., contradictory item condition reports, conflicting delivery evidence, or inconsistent customer statements) **must be escalated** immediately to a human specialist (`HUMAN_ESCALATION`) for investigation before any refund decision is made.
 
 ### 8.6 Refund Processing & Notifications
 - Approved refunds are issued to the **original payment method** via Stripe and typically reflect within **3–5 business days** (up to **5–10 business days** depending on the issuing bank).
@@ -177,7 +178,7 @@ Support tickets are classified into one of six categories:
 | :--- | :--- | :--- |
 | `LOW` | General questions, feedback | Within 24–48 hours |
 | `MEDIUM` | Standard order or product inquiries | Within 24 hours |
-| `HIGH` | Delayed shipments, refund disputes, hardware failures | Within 12 hours |
+| `HIGH` | Delayed shipments, refund disputes, hardware failures, suspicious or conflicting requests | Within 12 hours |
 | `CRITICAL` | Account security, urgent escalations | Within 4 hours |
 
 ### 10.3 Ticket Statuses & Email Updates
