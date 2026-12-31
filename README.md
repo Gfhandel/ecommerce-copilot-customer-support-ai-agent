@@ -205,5 +205,12 @@ customer-support/
 ├── docker-compose.yml
 └── README.md
 ```
-#   e c o m m e r c e - c o p i l o t - c u s t o m e r - s u p p o r t - a g e n t  
+
+Built by Moses Charles, Senior Full Stack Software Engineer and AI Engineer.
+Portfolio: https://mosescharles.com/
+Email: mozezcharles@gmail.com
+LinkedIn: https://linkedin.com/in/moses-charles
+
+#   e c o m m e r c e - c o p i l o t - c u s t o m e r - s u p p o r t - a g e n t 
+ 
  
